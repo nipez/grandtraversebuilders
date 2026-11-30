@@ -10,8 +10,16 @@
  *    _redirects matching, so redirect here (301, single hop) to the best
  *    current equivalent. Keep /404 handling above these redirects.
  *
+ * 3) Umlaut business slugs — _redirects covers exact percent-encodings, but
+ *    crawlers also hit mixed-case encodings (%c3%b6), raw UTF-8, NFD forms,
+ *    and capitalized path segments. Decode + NFC-normalize, then 301 to the
+ *    ASCII slug (same targets as _redirects).
+ *
+ * 4) JS-fragment junk — paths containing encodeURIComponent / quote-plus
+ *    concat leaks (e.g. /business/'+encodeURIComponent(b.s)+') 301 to /.
+ *
  * Note: unmatched paths already receive 404.html with status 404 automatically.
- * _redirects still handles .html→extensionless, umlaut slugs, /category, etc.
+ * _redirects still handles .html→extensionless, /category, etc.
  *
  * IndexNow key file (/07a8cebdaa07da33e0ad820b1a1ec2de.txt) must pass through
  * untouched as a static asset (text/plain 200). Do not redirect or rewrite it.
@@ -36,12 +44,65 @@ const TEMPLATE_LEAK_REDIRECTS = new Map([
   ["/category/null.html", "/categories"],
 ]);
 
-function decodePathname(pathname) {
+/** ASCII targets from _redirects umlaut migration rules. Keys are NFC, lowercased. */
+const UMLAUT_SLUG_REDIRECTS = new Map([
+  [
+    "/business/hörmann-innovative-door-systems",
+    "/business/hormann-innovative-door-systems",
+  ],
+  [
+    "/business/kräm-construction-design",
+    "/business/kram-construction-design",
+  ],
+]);
+
+/** Decode percent-encoding (try/catch) then NFC-normalize for umlaut matching. */
+export function decodeAndNormalize(pathname) {
+  let decoded;
   try {
-    return decodeURIComponent(pathname);
+    decoded = decodeURIComponent(pathname);
   } catch {
-    return pathname;
+    decoded = pathname;
   }
+  try {
+    return decoded.normalize("NFC");
+  } catch {
+    return decoded;
+  }
+}
+
+/** Strip optional trailing .html or / for slug comparison. */
+export function stripOptionalSuffix(path) {
+  if (path.endsWith(".html")) return path.slice(0, -5);
+  if (path.length > 1 && path.endsWith("/")) return path.slice(0, -1);
+  return path;
+}
+
+/**
+ * Resolve a single-hop 301 destination for junk / umlaut business paths.
+ * Returns null when the path should fall through (or use TEMPLATE_LEAK map).
+ */
+export function resolveSpecialRedirect(pathname) {
+  const decoded = decodeAndNormalize(pathname);
+  const bare = stripOptionalSuffix(decoded);
+  const umlautDest = UMLAUT_SLUG_REDIRECTS.get(bare.toLowerCase());
+  if (umlautDest) return umlautDest;
+
+  // JS-fragment junk harvested from unrendered concat expressions.
+  if (
+    decoded.startsWith("/business/") &&
+    (decoded.includes("encodeURIComponent") ||
+      decoded.includes("'+") ||
+      decoded.includes("+'"))
+  ) {
+    return "/";
+  }
+
+  return (
+    TEMPLATE_LEAK_REDIRECTS.get(pathname) ||
+    TEMPLATE_LEAK_REDIRECTS.get(decoded) ||
+    null
+  );
 }
 
 const INDEXNOW_KEY_PATH = "/07a8cebdaa07da33e0ad820b1a1ec2de.txt";
@@ -49,7 +110,6 @@ const INDEXNOW_KEY_PATH = "/07a8cebdaa07da33e0ad820b1a1ec2de.txt";
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   const pathname = url.pathname;
-  const decoded = decodePathname(pathname);
 
   // IndexNow ownership proof — static text/plain 200; never redirect/rewrite.
   if (pathname === INDEXNOW_KEY_PATH) {
@@ -70,9 +130,7 @@ export async function onRequest(context) {
     });
   }
 
-  const dest =
-    TEMPLATE_LEAK_REDIRECTS.get(pathname) ||
-    TEMPLATE_LEAK_REDIRECTS.get(decoded);
+  const dest = resolveSpecialRedirect(pathname);
   if (dest) {
     return Response.redirect(new URL(dest, url.origin).toString(), 301);
   }

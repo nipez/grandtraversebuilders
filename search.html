@@ -945,7 +945,8 @@ footer{background:var(--charcoal);padding:60px 40px 32px;color:rgba(244,241,236,
       else if(b.a) meta.push(esc(b.a));
       else meta.push('Northwest Michigan');
       if(b.p) meta.push(esc(b.p));
-      return '<a class="search-card" href="/business/'+encodeURIComponent(b.s)+'">'+
+      var bizPath='/business/'+encodeURIComponent(b.s);
+      return '<a class="search-card" href="'+bizPath+'">'+
         '<div class="search-card-top">'+
           '<div class="search-card-avatar" style="background:'+colorFor(b.s||b.n)+'">'+esc(initials(b.n))+'</div>'+
           '<div><div class="search-card-name">'+esc(b.n)+'</div>'+
