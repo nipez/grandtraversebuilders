@@ -2,6 +2,8 @@ User-agent: *
 Allow: /
 Disallow: /claim.html
 Disallow: /claim
+Disallow: /admin
+Disallow: /admin/
 
 Sitemap: https://grandtraversebuilders.com/sitemap.xml
 

@@ -1,0 +1,21 @@
+# Cloudflare Pages project: buildnorthernmichigan
+# Production domain: https://grandtraversebuilders.com
+#
+# D1 binding name used in Functions: env.DB
+# Database: gtb-submissions (UUID below)
+#
+# Apply migrations (remote/production) — safe to re-run (IF NOT EXISTS):
+#   npx wrangler d1 migrations apply gtb-submissions --remote
+#
+# Apply migrations (local/dev):
+#   npx wrangler d1 migrations apply gtb-submissions --local
+
+name = "buildnorthernmichigan"
+compatibility_date = "2025-12-01"
+pages_build_output_dir = "."
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gtb-submissions"
+database_id = "ecfef252-1e0e-41f2-b3cc-cc9a5c2074b2"
+migrations_dir = "migrations"

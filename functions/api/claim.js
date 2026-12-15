@@ -1,32 +1,29 @@
 // Cloudflare Pages Function: POST /api/claim
 // Receives "Claim your listing" submissions from claim.html.
 //
-// Degrades gracefully by design:
-//   - With no secrets configured it validates + logs the submission and returns
-//     success, so the form works on any Pages deployment out of the box.
-//   - If RESEND_API_KEY (+ CLAIM_NOTIFY_TO / CLAIM_NOTIFY_FROM) is set, it emails
-//     the submission via Resend.
-//   - If CLAIM_WEBHOOK_URL is set, it also forwards the raw JSON to that webhook.
-//   - If TURNSTILE_SECRET is set, it verifies the Cloudflare Turnstile token.
+// Persistence (required):
+//   Writes every real submission to Cloudflare D1 via binding env.DB.
+//   Success is returned only after a successful D1 insert.
+//   If env.DB is missing, logs FATAL and returns 503 (never fake success).
 //
-// Environment variables (all optional) are configured in the Pages dashboard.
+// Alert email (best-effort after insert):
+//   RESEND_API_KEY — Pages secret
+//   Default to: nickperez@gmail.com
+//   Default from: alerts@elementlongevity.com (verified Resend domain)
+//   Optional overrides: ALERT_EMAIL_TO / ALERT_EMAIL_FROM
+//   (legacy: CLAIM_NOTIFY_TO / CLAIM_NOTIFY_FROM)
+//
+// Optional: TURNSTILE_SECRET, CLAIM_WEBHOOK_URL
+
+import {
+  handleFormSubmission,
+  isHoneypot,
+  json,
+  parseBody,
+} from "../_lib/submissions.js";
 
 const REQUIRED = ["contact_name", "email", "business_name", "trade"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8" },
-  });
-}
-
-async function parseBody(request) {
-  const ct = request.headers.get("content-type") || "";
-  if (ct.includes("application/json")) return await request.json();
-  const form = await request.formData();
-  return Object.fromEntries(form.entries());
-}
 
 async function verifyTurnstile(secret, token, ip) {
   if (!secret) return true; // not configured -> skip
@@ -42,52 +39,21 @@ async function verifyTurnstile(secret, token, ip) {
     });
     const data = await r.json();
     return !!data.success;
-  } catch (e) {
+  } catch {
     return false;
   }
-}
-
-async function sendEmail(env, data) {
-  if (!env.RESEND_API_KEY || !env.CLAIM_NOTIFY_TO || !env.CLAIM_NOTIFY_FROM) return;
-  const lines = Object.entries(data)
-    .filter(([k]) => k !== "cf-turnstile-response" && k !== "company_website")
-    .map(([k, v]) => `${k}: ${v}`)
-    .join("\n");
-  await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${env.RESEND_API_KEY}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      from: env.CLAIM_NOTIFY_FROM,
-      to: env.CLAIM_NOTIFY_TO,
-      reply_to: data.email,
-      subject: `New listing claim: ${data.business_name}`,
-      text: `New claim submission from grandtraversebuilders.com\n\n${lines}`,
-    }),
-  });
-}
-
-async function forwardWebhook(env, data) {
-  if (!env.CLAIM_WEBHOOK_URL) return;
-  await fetch(env.CLAIM_WEBHOOK_URL, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ source: "grandtraversebuilders.com", ...data }),
-  });
 }
 
 export async function onRequestPost({ request, env }) {
   let data;
   try {
     data = await parseBody(request);
-  } catch (e) {
+  } catch {
     return json({ ok: false, error: "Invalid request body." }, 400);
   }
 
-  // Honeypot: real users never fill this hidden field.
-  if (data.company_website) return json({ ok: true });
+  // Honeypot: real users never fill this. Silent ok without persisting.
+  if (isHoneypot(data)) return json({ ok: true });
 
   const missing = REQUIRED.filter((f) => !String(data[f] || "").trim());
   if (missing.length) {
@@ -101,18 +67,14 @@ export async function onRequestPost({ request, env }) {
   const ok = await verifyTurnstile(env.TURNSTILE_SECRET, data["cf-turnstile-response"], ip);
   if (!ok) return json({ ok: false, error: "Spam check failed. Please try again." }, 403);
 
-  try {
-    await Promise.all([sendEmail(env, data), forwardWebhook(env, data)]);
-  } catch (e) {
-    // Don't lose the lead on delivery failure — log and still succeed.
-    console.error("claim delivery error:", e && e.message);
-  }
-  console.log("claim submission:", JSON.stringify({ business: data.business_name, email: data.email, trade: data.trade }));
-
-  return json({ ok: true });
+  return handleFormSubmission({
+    env,
+    request,
+    formType: "claim",
+    data,
+  });
 }
 
-// Non-POST methods are not allowed on this endpoint.
 export async function onRequestGet() {
   return json({ ok: false, error: "Method not allowed." }, 405);
 }

@@ -34,6 +34,41 @@ Then open the URL `serve` prints (usually http://localhost:3000).
 
 Direct Upload originally (not Git-connected). Re-deploy from this repo after connecting the project to GitHub if you want Git-based deploys.
 
+### Form submissions (D1 + Resend + /admin)
+
+Claim and other form POSTs are handled by Pages Functions under `functions/api/`. Every real submission is written to Cloudflare D1 (`env.DB`); success is returned **only** after a successful insert. After insert, an alert email is sent via Resend (email failure does not drop the row).
+
+| Piece | Value |
+| --- | --- |
+| D1 binding name | `DB` (`env.DB`) |
+| D1 database name | `gtb-submissions` |
+| D1 database id | `ecfef252-1e0e-41f2-b3cc-cc9a5c2074b2` (in `wrangler.toml`) |
+| Migration | `migrations/0001_create_submissions.sql` (idempotent `IF NOT EXISTS`) |
+| Alert recipient (default) | `nickperez@gmail.com` |
+| Alert sender (default) | `alerts@elementlongevity.com` |
+| Admin UI | `/admin` (HTTP Basic; password = `ADMIN_PASSWORD`) |
+
+**Secrets / env (Pages → Settings → Environment variables / Secrets):**
+
+| Name | Required | Purpose |
+| --- | --- | --- |
+| `RESEND_API_KEY` | for email | Resend API key (never commit) |
+| `ADMIN_PASSWORD` | for `/admin` | Basic-auth password; if unset, `/admin` returns 503 |
+| `ALERT_EMAIL_TO` | optional | Override alert recipient |
+| `ALERT_EMAIL_FROM` | optional | Override From (must be a verified Resend domain) |
+| `TURNSTILE_SECRET` | optional | Cloudflare Turnstile verification |
+| `CLAIM_WEBHOOK_URL` | optional | Extra JSON webhook after persist |
+
+**Provision checklist:**
+
+1. ~~Create D1~~ — done: `gtb-submissions` / `ecfef252-1e0e-41f2-b3cc-cc9a5c2074b2` (already in `wrangler.toml`).
+2. ~~Schema~~ — `submissions` table already created on that DB. Optional bookkeeping: `npx wrangler d1 migrations apply gtb-submissions --remote` (safe — migration uses `CREATE TABLE/INDEX IF NOT EXISTS`; records the migration if `d1_migrations` is empty).
+3. Confirm the Pages project binding: variable name **`DB`** → database `gtb-submissions` (wrangler.toml and/or dashboard **Settings → Bindings**). Redeploy after binding/secret changes.
+4. Set Pages secrets: `RESEND_API_KEY`, `ADMIN_PASSWORD`.
+5. Verify: POST `/api/claim` with a test payload → row in D1 + alert email; open `/admin` with Basic auth → list shows the row and response has `Cache-Control: no-store` / `X-Robots-Tag: noindex`; wrong/missing password is denied; with `ADMIN_PASSWORD` unset, `/admin` is 503.
+
+Endpoints: `POST /api/claim` (claim form), `POST /api/submit` (generic `form_type`), `GET /admin` (listing).
+
 ### Listing data audit / cleanup
 
 Source of truth is `const businesses=[...]` in `index.html`. Audit (and optionally normalize) data quality:
