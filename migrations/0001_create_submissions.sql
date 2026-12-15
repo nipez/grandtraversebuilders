@@ -1,5 +1,7 @@
 -- Form / claim submissions for Grand Traverse Builders.
 -- Binding: env.DB (wrangler.toml [[d1_databases]] binding = "DB")
+-- Idempotent: safe if the table/indexes were already created manually
+-- (e.g. before wrangler recorded d1_migrations). All statements use IF NOT EXISTS.
 
 CREATE TABLE IF NOT EXISTS submissions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

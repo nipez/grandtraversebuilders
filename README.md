@@ -42,7 +42,8 @@ Claim and other form POSTs are handled by Pages Functions under `functions/api/`
 | --- | --- |
 | D1 binding name | `DB` (`env.DB`) |
 | D1 database name | `gtb-submissions` |
-| Migration | `migrations/0001_create_submissions.sql` |
+| D1 database id | `ecfef252-1e0e-41f2-b3cc-cc9a5c2074b2` (in `wrangler.toml`) |
+| Migration | `migrations/0001_create_submissions.sql` (idempotent `IF NOT EXISTS`) |
 | Alert recipient (default) | `nickperez@gmail.com` |
 | Alert sender (default) | `alerts@elementlongevity.com` |
 | Admin UI | `/admin` (HTTP Basic; password = `ADMIN_PASSWORD`) |
@@ -58,14 +59,13 @@ Claim and other form POSTs are handled by Pages Functions under `functions/api/`
 | `TURNSTILE_SECRET` | optional | Cloudflare Turnstile verification |
 | `CLAIM_WEBHOOK_URL` | optional | Extra JSON webhook after persist |
 
-**Provision checklist (before/after merge — do not skip):**
+**Provision checklist:**
 
-1. Create the database: `npx wrangler d1 create gtb-submissions`
-2. Paste the returned `database_id` into `wrangler.toml` (`[[d1_databases]].database_id`).
-3. Apply migrations remotely: `npx wrangler d1 migrations apply gtb-submissions --remote`
-4. Confirm the Pages project binding: variable name **`DB`** → database `gtb-submissions` (wrangler.toml and/or dashboard **Settings → Bindings**). Redeploy after binding changes.
-5. Set Pages secrets: `RESEND_API_KEY`, `ADMIN_PASSWORD`.
-6. Verify: POST `/api/claim` with a test payload → row in D1 + alert email; open `/admin` with Basic auth → list shows the row and response has `Cache-Control: no-store` / `X-Robots-Tag: noindex`; wrong/missing password is denied; with `ADMIN_PASSWORD` unset, `/admin` is 503.
+1. ~~Create D1~~ — done: `gtb-submissions` / `ecfef252-1e0e-41f2-b3cc-cc9a5c2074b2` (already in `wrangler.toml`).
+2. ~~Schema~~ — `submissions` table already created on that DB. Optional bookkeeping: `npx wrangler d1 migrations apply gtb-submissions --remote` (safe — migration uses `CREATE TABLE/INDEX IF NOT EXISTS`; records the migration if `d1_migrations` is empty).
+3. Confirm the Pages project binding: variable name **`DB`** → database `gtb-submissions` (wrangler.toml and/or dashboard **Settings → Bindings**). Redeploy after binding/secret changes.
+4. Set Pages secrets: `RESEND_API_KEY`, `ADMIN_PASSWORD`.
+5. Verify: POST `/api/claim` with a test payload → row in D1 + alert email; open `/admin` with Basic auth → list shows the row and response has `Cache-Control: no-store` / `X-Robots-Tag: noindex`; wrong/missing password is denied; with `ADMIN_PASSWORD` unset, `/admin` is 503.
 
 Endpoints: `POST /api/claim` (claim form), `POST /api/submit` (generic `form_type`), `GET /admin` (listing).
 
