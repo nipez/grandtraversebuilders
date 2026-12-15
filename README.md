@@ -34,6 +34,41 @@ Then open the URL `serve` prints (usually http://localhost:3000).
 
 Direct Upload originally (not Git-connected). Re-deploy from this repo after connecting the project to GitHub if you want Git-based deploys.
 
+### Form submissions (D1 + Resend + /admin)
+
+Claim and other form POSTs are handled by Pages Functions under `functions/api/`. Every real submission is written to Cloudflare D1 (`env.DB`); success is returned **only** after a successful insert. After insert, an alert email is sent via Resend (email failure does not drop the row).
+
+| Piece | Value |
+| --- | --- |
+| D1 binding name | `DB` (`env.DB`) |
+| D1 database name | `gtb-submissions` |
+| Migration | `migrations/0001_create_submissions.sql` |
+| Alert recipient (default) | `nickperez@gmail.com` |
+| Alert sender (default) | `alerts@elementlongevity.com` |
+| Admin UI | `/admin` (HTTP Basic; password = `ADMIN_PASSWORD`) |
+
+**Secrets / env (Pages → Settings → Environment variables / Secrets):**
+
+| Name | Required | Purpose |
+| --- | --- | --- |
+| `RESEND_API_KEY` | for email | Resend API key (never commit) |
+| `ADMIN_PASSWORD` | for `/admin` | Basic-auth password; if unset, `/admin` returns 503 |
+| `ALERT_EMAIL_TO` | optional | Override alert recipient |
+| `ALERT_EMAIL_FROM` | optional | Override From (must be a verified Resend domain) |
+| `TURNSTILE_SECRET` | optional | Cloudflare Turnstile verification |
+| `CLAIM_WEBHOOK_URL` | optional | Extra JSON webhook after persist |
+
+**Provision checklist (before/after merge — do not skip):**
+
+1. Create the database: `npx wrangler d1 create gtb-submissions`
+2. Paste the returned `database_id` into `wrangler.toml` (`[[d1_databases]].database_id`).
+3. Apply migrations remotely: `npx wrangler d1 migrations apply gtb-submissions --remote`
+4. Confirm the Pages project binding: variable name **`DB`** → database `gtb-submissions` (wrangler.toml and/or dashboard **Settings → Bindings**). Redeploy after binding changes.
+5. Set Pages secrets: `RESEND_API_KEY`, `ADMIN_PASSWORD`.
+6. Verify: POST `/api/claim` with a test payload → row in D1 + alert email; open `/admin` with Basic auth → list shows the row and response has `Cache-Control: no-store` / `X-Robots-Tag: noindex`; wrong/missing password is denied; with `ADMIN_PASSWORD` unset, `/admin` is 503.
+
+Endpoints: `POST /api/claim` (claim form), `POST /api/submit` (generic `form_type`), `GET /admin` (listing).
+
 ### Listing data audit / cleanup
 
 Source of truth is `const businesses=[...]` in `index.html`. Audit (and optionally normalize) data quality:

@@ -1,0 +1,25 @@
+# Cloudflare Pages project: buildnorthernmichigan
+# Production domain: https://grandtraversebuilders.com
+#
+# D1 binding name used in Functions: env.DB
+# After creating the database, replace database_id with the UUID from:
+#   npx wrangler d1 create gtb-submissions
+#
+# Apply migrations (remote/production):
+#   npx wrangler d1 migrations apply gtb-submissions --remote
+#
+# Apply migrations (local/dev):
+#   npx wrangler d1 migrations apply gtb-submissions --local
+
+name = "buildnorthernmichigan"
+compatibility_date = "2025-12-01"
+pages_build_output_dir = "."
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gtb-submissions"
+# Placeholder — replace with the real UUID from `wrangler d1 create gtb-submissions`
+# before (or immediately after) connecting this binding in the Pages dashboard.
+database_id = "00000000-0000-0000-0000-000000000000"
+preview_database_id = "DB"
+migrations_dir = "migrations"
