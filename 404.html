@@ -7,44 +7,64 @@
 <meta name="robots" content="noindex, follow"/>
 <meta content="The page you requested was not found in the Northwest Michigan builder directory." name="description"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&display=swap" rel="stylesheet"/>
 <link href="/style.css" rel="stylesheet"/>
 <style>
 .not-found{min-height:70vh;display:flex;align-items:center;justify-content:center;padding:80px 24px;background:
   radial-gradient(ellipse 80% 60% at 20% 0%, rgba(193,127,78,0.12), transparent 55%),
   linear-gradient(180deg, var(--slate-deep) 0%, var(--slate) 100%);}
 .not-found-inner{max-width:560px;text-align:center;}
-.not-found-code{font-family:'DM Serif Display',serif;font-size:clamp(4rem,12vw,6rem);line-height:1;color:var(--copper-light);margin-bottom:12px;}
-.not-found h1{font-family:'DM Serif Display',serif;font-size:clamp(1.8rem,4vw,2.4rem);font-weight:400;color:var(--stone);margin-bottom:14px;}
+.not-found-code{font-family:'DM Sans',sans-serif;font-size:clamp(4rem,12vw,6rem);line-height:1;color:var(--copper-light);margin-bottom:12px;}
+.not-found h1{font-family:'DM Sans',sans-serif;font-size:clamp(1.8rem,4vw,2.4rem);font-weight:400;color:var(--stone);margin-bottom:14px;}
 .not-found p{color:rgba(244,241,236,0.7);font-size:1.05rem;line-height:1.6;margin-bottom:28px;}
 .not-found-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+
+/* Typography: bold sans headings (no serif / no italic accents) */
+h1,.page-hero h1,.blog-post-title,.logo-main,.ph-stat-num{font-family:'DM Sans',sans-serif;font-weight:800;font-style:normal;letter-spacing:-0.02em;}
+h2,h3,.section-title,.about-section h2,.cat-about-inner h2,.gallery-section h2,.gallery-empty-cta h3,.claim-banner h3,.cta-banner h2,.no-results h3,.sidebar-card h3,.feat-name,.promo-title,.card-name,.blog-card-title,.blog-post-body h2,.blog-related-cats h3,.blog-sidebar-card h3,.pmb-q,.pmb-summary h3,.pmb-plan-title,.wz-title-text,.wz-type-title,.share-modal-header h3,.shared-plan-header h2,.plan-detail-header,.proj-title{font-family:'DM Sans',sans-serif;font-weight:700;font-style:normal;letter-spacing:-0.015em;}
+.page-hero h1 em,.section-title em,h1 em,h2 em,h3 em{font-style:normal;font-weight:inherit;color:inherit;}
+.page-hero-desc,.section-desc,.cta-banner p,.feat-tagline{font-family:'DM Sans',sans-serif;font-style:normal;}
+.feat-tagline{font-style:normal;}
+.trade-card-icon,.service-card-icon{color:inherit;}
+.trade-card-icon{color:var(--stone);}
+.trade-card-icon svg,.service-card-icon svg{width:20px;height:20px;display:block;}
+.service-card-icon{color:var(--slate);display:flex;}
+.service-card-icon svg{width:22px;height:22px;}
+.sidebar-btn svg{width:16px;height:16px;flex-shrink:0;}
+.btn-plan svg,.wz-fab svg,.btn-secondary svg,.btn-primary svg{width:16px;height:16px;vertical-align:-3px;margin-right:6px;}
+/* Less templated cards */
+.trade-card{background:transparent;border-radius:2px;border:1px solid rgba(28,43,54,0.1);padding:22px 20px;}
+.trade-card:nth-child(3n+1){background:var(--white);}
+.trade-card:nth-child(3n+2){background:var(--stone);}
+.trade-card:nth-child(3n){background:transparent;border-color:rgba(28,43,54,0.14);}
+.trade-card:hover{background:var(--white);border-color:rgba(28,43,54,0.22);transform:none;box-shadow:none;}
+.trade-card-icon{background:var(--slate);border-radius:2px;}
+.builder-card{border-radius:2px;border:1px solid rgba(28,43,54,0.08);background:var(--white);}
+.builder-card:nth-child(odd){background:var(--white);}
+.builder-card:nth-child(even){background:var(--stone);}
+.builder-card:hover{transform:none;box-shadow:0 2px 10px rgba(14,25,32,0.06);border-color:rgba(28,43,54,0.16);}
+.service-card{border-radius:2px;background:var(--white);border:1px solid rgba(28,43,54,0.08);}
+.service-card:nth-child(even){background:var(--stone);}
+.service-card:hover{transform:none;box-shadow:none;border-color:rgba(28,43,54,0.16);}
+.all-cats-link{border-radius:2px;}
+.featured-card,.feat-card{border-radius:2px;}
+
+
+.benefit-icon svg,.promo-icon svg,.gallery-empty-icon svg,.pmb-opt-icon svg,.blog-card-img-icon svg,.proj-image-placeholder svg,.wz-title-icon svg{width:22px;height:22px;display:block;margin:0 auto;}
+.page-hero-tag{gap:10px;}
+.proj-image-placeholder{display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,0.85);}
+.blog-card-img-icon{display:flex;align-items:center;justify-content:center;}
+
 </style>
 </head>
 <body data-root="">
 <div class="top-bar"><span>8 Counties</span> · Northwest Michigan Builder Directory</div>
 <nav id="mainNav"><div class="nav-inner">
-<a class="logo" href="/">
-  <div class="logo-mark"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" style="position:relative;z-index:1;"><path d="M9 2L2 8h2v7h4v-4h2v4h4V8h2L9 2z" stroke="var(--copper-light)" stroke-width="1.4" fill="none"/></svg></div>
-  <div class="logo-text"><span class="logo-main">Grand Traverse Builders</span><span class="logo-sub">Home Building Directory</span></div>
+<a class="logo" href="/"> <div class="logo-mark"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" style="position:relative;z-index:1;"><path d="M9 2L2 8h2v7h4v-4h2v4h4V8h2L9 2z" stroke="var(--copper-light)" stroke-width="1.4" fill="none"/></svg></div> <div class="logo-text"><span class="logo-main">Grand Traverse Builders</span><span class="logo-sub">Home Building Directory</span></div>
 </a>
-<ul class="nav-links">
-  <li><a href="/#directory">Directory</a></li>
-  <li><a href="/categories">All Categories</a></li>
-  <li><a href="/blog/">Blog</a></li>
-  <li><a href="/plan-my-build">Plan My Build</a></li>
+<ul class="nav-links"> <li><a href="/#directory">Directory</a></li> <li><a href="/categories">All Categories</a></li> <li><a href="/blog/">Blog</a></li> <li><a href="/plan-my-build">Plan My Build</a></li>
 </ul>
-</div></nav>
-
-<section class="not-found">
-  <div class="not-found-inner">
-    <div class="not-found-code">404</div>
-    <h1>Page not found</h1>
-    <p>That URL is not in the directory. It may have been mistyped, or the listing may have moved.</p>
-    <div class="not-found-actions">
-      <a class="btn-primary" href="/">Back to homepage</a>
-      <a class="btn-secondary" href="/categories">Browse categories</a>
-    </div>
-  </div>
+</div></nav> <section class="not-found"> <div class="not-found-inner"> <div class="not-found-code">404</div> <h1>Page not found</h1> <p>That URL is not in the directory. It may have been mistyped, or the listing may have moved.</p> <div class="not-found-actions"> <a class="btn-primary" href="/">Back to homepage</a> <a class="btn-secondary" href="/categories">Browse categories</a> </div> </div>
 </section>
 </body>
 </html>
