@@ -712,7 +712,7 @@ function injectUI(){
   const completed=getCompletedCount(),favCount=getFavorites().length;
   const fab=document.createElement('div');fab.className='wz-fab-wrap';
   fab.innerHTML=`
-    <button class="wz-fab fav-fab" onclick="toggleFavPanel()" title="Saved"><span>♥</span><span class="fav-count-badge" style="${favCount>0?'':'display:none'}">${favCount}</span></button> <button class="wz-fab build-fab" onclick="toggleWizard()" title="Build Planner"><span></span><span class="wz-fab-label">Build Planner</span><span class="plan-count-badge" style="${completed>0?'':'display:none'}">${completed}</span></button>`;
+    <button class="wz-fab fav-fab" onclick="toggleFavPanel()" title="Saved"><span>♥</span><span class="fav-count-badge" style="${favCount>0?'':'display:none'}">${favCount}</span></button> <button class="wz-fab build-fab" onclick="toggleWizard()" title="Build Planner"><span class="wz-fab-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span class="wz-fab-label">Build Planner</span><span class="plan-count-badge" style="${completed>0?'':'display:none'}">${completed}</span></button>`;
   document.body.appendChild(fab);
 
   addHeartsToCards();
