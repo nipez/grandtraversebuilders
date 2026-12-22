@@ -6,7 +6,15 @@ JSON-LD, intro, CTAs, breadcrumbs, badges, and related-business sections on
 each business/*.html page. Uses only fields that exist in the data — never
 invents reviews, ratings, licenses, or towns.
 
+Optional listing fields (all default off / empty):
+  claimed (bool) — claimed listing UI: Claimed Business badges, no claim CTA,
+                   hide empty photo gallery wireframe
+  d (str)        — custom About paragraph (replaces boilerplate intro)
+  areas (list)   — service-area labels for hero subtitle + Service Areas callout
+  photos (list)  — when present and non-empty, empty-gallery hide is skipped
+
 Run:  python3 scripts/upgrade_business_pages.py
+      python3 scripts/upgrade_business_pages.py --only the-versatile-electrician
 """
 from __future__ import annotations
 
@@ -23,6 +31,37 @@ INDEX = ROOT / "index.html"
 SITE = "https://grandtraversebuilders.com"
 
 SKIP_WORDS = {"LLC", "Inc", "Inc.", "Co", "Co.", "of", "the", "and", "The", "LLP"}
+
+
+def _svg(paths: str, size: int = 16) -> str:
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" '
+        f'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+        f'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{paths}</svg>'
+    )
+
+
+ICON_PHONE = _svg(
+    '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 '
+    "19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 "
+    "2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6"
+    'l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>'
+)
+ICON_GLOBE = _svg(
+    '<circle cx="12" cy="12" r="10"/>'
+    '<path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/>'
+    '<path d="M2 12h20"/>'
+)
+ICON_MAP_PIN = _svg(
+    '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0'
+    'C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/>'
+    '<circle cx="12" cy="10" r="3"/>'
+)
+ICON_CHECK = _svg(
+    '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>'
+    '<path d="m9 11 3 3L22 4"/>',
+    14,
+)
 
 # schema.org subtypes when the primary category clearly maps
 SCHEMA_SPECIFIC = {
@@ -327,6 +366,54 @@ def tel_href(phone: str) -> str:
     return digits or phone
 
 
+def format_phone(phone: str) -> str:
+    """Display phone as (XXX) XXX-XXXX when digits allow; else original."""
+    digits = re.sub(r"\D", "", phone or "")
+    if len(digits) == 10:
+        return f"({digits[:3]}) {digits[3:6]}-{digits[6:]}"
+    if len(digits) == 11 and digits.startswith("1"):
+        return f"({digits[1:4]}) {digits[4:7]}-{digits[7:]}"
+    return phone or ""
+
+
+def is_claimed(biz: dict) -> bool:
+    return bool(biz.get("claimed"))
+
+
+def has_photos(biz: dict) -> bool:
+    photos = biz.get("photos")
+    return bool(photos)
+
+
+def format_areas_list(areas: list[str]) -> str:
+    """Oxford-comma style list for 1–n area labels."""
+    clean = [a.strip() for a in areas if a and str(a).strip()]
+    if not clean:
+        return ""
+    if len(clean) == 1:
+        return clean[0]
+    if len(clean) == 2:
+        return f"{clean[0]} and {clean[1]}"
+    return f"{', '.join(clean[:-1])}, and {clean[-1]}"
+
+
+def claimed_badge_html(size: str = "hero") -> str:
+    """Claimed Business chip with checkmark SVG (hero or sidebar)."""
+    if size == "sidebar":
+        return (
+            f'<span class="cred-badge claimed-badge">{ICON_CHECK} '
+            "Claimed Business</span>"
+        )
+    return (
+        '<span class="claimed-badge" style="display:inline-flex;align-items:center;'
+        "gap:5px;padding:4px 12px;border-radius:4px;font-size:.62rem;font-weight:600;"
+        "letter-spacing:.08em;text-transform:uppercase;"
+        "background:rgba(45,95,59,0.12);color:var(--pine);"
+        'border:1px solid rgba(45,95,59,0.22);">'
+        f"{ICON_CHECK} Claimed Business</span>"
+    )
+
+
 def make_title(biz: dict) -> str:
     name = biz["n"]
     trade = primary_trade(biz)
@@ -343,9 +430,18 @@ def make_title(biz: dict) -> str:
 def make_description(biz: dict) -> str:
     name = biz["n"]
     trade = primary_trade(biz)
+    areas = biz.get("areas") or []
     loc = location_short(biz)
     bits = []
-    if trade and loc != "Northwest Michigan":
+    if biz.get("d"):
+        # Prefer a shortened custom about for meta description
+        bits.append(biz["d"].rstrip("."))
+        bits.append(".")
+    elif trade and areas:
+        bits.append(
+            f"{name} — {trade} serving {format_areas_list(areas)}."
+        )
+    elif trade and loc != "Northwest Michigan":
         bits.append(
             f"{name} — {trade} in {loc}, Michigan, listed for "
             f"{trade_for_prose(trade)}."
@@ -360,12 +456,13 @@ def make_description(biz: dict) -> str:
     else:
         bits.append(f"{name} — Northwest Michigan builders directory listing.")
     if biz.get("p"):
-        bits.append(f"Call {biz['p']}.")
+        bits.append(f"Call {format_phone(biz['p'])}.")
     cats = biz.get("c") or []
-    if len(cats) > 1:
+    if len(cats) > 1 and not biz.get("d"):
         extra = ", ".join(cats[1:3])
         bits.append(f"Also listed under {extra}.")
-    bits.append("Contact info and related contractors on Grand Traverse Builders.")
+    if not biz.get("d"):
+        bits.append("Contact info and related contractors on Grand Traverse Builders.")
     desc = " ".join(bits)
     if len(desc) > 165:
         desc = desc[:162].rsplit(" ", 1)[0] + "…"
@@ -373,6 +470,9 @@ def make_description(biz: dict) -> str:
 
 
 def make_intro(biz: dict) -> str:
+    # Custom owner-provided about text wins over boilerplate
+    if biz.get("d"):
+        return str(biz["d"]).strip()
     name = biz["n"]
     trade = primary_trade(biz)
     loc = location_label(biz)
@@ -395,7 +495,7 @@ def make_intro(biz: dict) -> str:
             f"{name} is listed in the Grand Traverse Builders directory serving {loc}."
         )
     if biz.get("p"):
-        parts.append(f"Reach them at {biz['p']}.")
+        parts.append(f"Reach them at {format_phone(biz['p'])}.")
     if biz.get("a"):
         parts.append(f"Address on file: {biz['a']}.")
     elif biz.get("w"):
@@ -450,7 +550,17 @@ def build_schema(biz: dict) -> tuple[dict, dict]:
         "url": page_url,
         "description": make_intro(biz),
     }
-    if city:
+    areas = [a.strip() for a in (biz.get("areas") or []) if a and str(a).strip()]
+    if areas:
+        lb["areaServed"] = [
+            {
+                "@type": "City",
+                "name": a,
+                "containedInPlace": {"@type": "State", "name": "Michigan"},
+            }
+            for a in areas
+        ]
+    elif city:
         lb["areaServed"] = {
             "@type": "City",
             "name": city,
@@ -463,7 +573,7 @@ def build_schema(biz: dict) -> tuple[dict, dict]:
             "containedInPlace": {"@type": "State", "name": "Michigan"},
         }
     if biz.get("p"):
-        lb["telephone"] = biz["p"]
+        lb["telephone"] = format_phone(biz["p"])
     if biz.get("w"):
         lb["sameAs"] = biz["w"]
     if biz.get("a"):
@@ -519,21 +629,22 @@ def services_html(biz: dict, icons: dict[str, str]) -> str:
 def sidebar_actions_html(biz: dict) -> str:
     buttons = []
     if biz.get("p"):
+        phone_disp = format_phone(biz["p"])
         buttons.append(
             f'<a href="tel:{esc(tel_href(biz["p"]))}" class="sidebar-btn primary">'
-            f'📞 Call {esc_text(biz["p"])}</a>'
+            f"{ICON_PHONE} Call {esc_text(phone_disp)}</a>"
         )
     if biz.get("w"):
         buttons.append(
             f'<a href="{esc(biz["w"])}" target="_blank" rel="noopener" '
-            f'class="sidebar-btn secondary">🌐 Visit Website</a>'
+            f'class="sidebar-btn secondary">{ICON_GLOBE} Visit Website</a>'
         )
     if biz.get("a"):
         q = quote(biz["a"])
         buttons.append(
             f'<a href="https://www.google.com/maps/search/?api=1&amp;query={q}" '
             f'target="_blank" rel="noopener" class="sidebar-btn secondary">'
-            f"📍 Get Directions</a>"
+            f"{ICON_MAP_PIN} Get Directions</a>"
         )
     if not buttons:
         return ""
@@ -555,13 +666,17 @@ def sidebar_info_html(biz: dict) -> str:
             f'<span>{esc_text(biz["a"])}</span></li>'
         )
     if biz.get("p"):
+        phone_disp = format_phone(biz["p"])
+        # NOTE: closing quote after tel: href is required — missing it merges
+        # the Phone row into the Website link in browsers.
         items.append(
             f'<li><span class="si-label">Phone</span>'
-            f'<a href="tel:{esc(tel_href(biz["p"]))}>{esc_text(biz["p"])}</a></li>'
+            f'<a href="tel:{esc(tel_href(biz["p"]))}">'
+            f"{esc_text(phone_disp)}</a></li>"
         )
     if biz.get("w"):
         items.append(
-            f'<li><span class="si-label">Web</span>'
+            f'<li><span class="si-label">Website</span>'
             f'<a href="{esc(biz["w"])}" target="_blank" rel="noopener">'
             f"{esc_text(display_host(biz['w']))}</a></li>"
         )
@@ -581,13 +696,26 @@ def sidebar_info_html(biz: dict) -> str:
         )
     if not items:
         return ""
+    if is_claimed(biz):
+        cred = claimed_badge_html("sidebar")
+        owner = (
+            f'<p style="margin-top:14px;font-size:.78rem;line-height:1.5;'
+            f'color:var(--text-soft);">'
+            f'<a href="../claim?business={quote(biz["n"])}" '
+            f'style="color:var(--text-soft);text-decoration:underline;'
+            f'text-underline-offset:2px;">Owner? Request an update</a></p>'
+        )
+    else:
+        cred = '<span class="cred-badge">Directory Listing</span>'
+        owner = ""
     return (
         '<div class="sidebar-card">\n'
         "      <h3>Business Info</h3>\n"
         f'      <ul class="sidebar-info">{"".join(items)}</ul>\n'
         '      <div class="sidebar-creds">\n'
-        '        <span class="cred-badge">Directory Listing</span>\n'
+        f"        {cred}\n"
         "      </div>\n"
+        f"      {owner}\n"
         "    </div>"
     )
 
@@ -606,12 +734,33 @@ def location_card_html(biz: dict) -> str:
         'referrerpolicy="no-referrer-when-downgrade"></iframe>'
         "</div>"
         '<div style="padding:16px 28px 20px;">'
-        '<h3 style="margin-bottom:12px;">📍 Location</h3>'
+        f'<h3 style="margin-bottom:12px;">{ICON_MAP_PIN} Location</h3>'
         f'<div style="font-size:1rem;color:var(--text-light);margin-bottom:14px;'
         f'line-height:1.5;">{addr}</div>'
         f'<a href="https://www.google.com/maps/search/?api=1&amp;query={q}" '
         'target="_blank" rel="noopener" class="sidebar-btn secondary">'
         "Get Directions</a></div></div>"
+    )
+
+
+def service_areas_html(biz: dict) -> str:
+    areas = [a.strip() for a in (biz.get("areas") or []) if a and str(a).strip()]
+    if not areas:
+        return ""
+    pills = "".join(
+        '<span style="display:inline-flex;align-items:center;padding:6px 14px;'
+        "border-radius:4px;font-size:.82rem;font-weight:600;color:var(--slate);"
+        "background:var(--stone);border:1px solid rgba(28,43,54,0.08);\">"
+        f"{esc_text(a)}</span>"
+        for a in areas
+    )
+    return (
+        '<div class="service-areas" style="margin:36px 0 8px;">\n'
+        '      <div class="section-label">Service Areas</div>\n'
+        "      <h2>Where They Work</h2>\n"
+        f'      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">'
+        f"{pills}</div>\n"
+        "    </div>"
     )
 
 
@@ -700,7 +849,11 @@ def similar_html(biz: dict, related: list[dict]) -> str:
 
 def hero_location_line(biz: dict) -> str:
     trade = primary_trade(biz)
-    loc = location_label(biz)
+    areas = [a.strip() for a in (biz.get("areas") or []) if a and str(a).strip()]
+    if areas:
+        loc = f"Serving {format_areas_list(areas)}"
+    else:
+        loc = location_label(biz)
     if trade:
         return f"{esc_text(trade)} · {esc_text(loc)}"
     return esc_text(loc)
@@ -795,20 +948,22 @@ def upgrade_page(
         flags=re.S,
     )
 
-    # --- Hero: keep structure, refresh H1, location, trade chips ---
+    # --- Hero: keep structure, refresh H1, location, trade chips, claimed badge ---
     cats = biz.get("c") or []
     chips = ""
-    if cats:
-        chip_bits = []
-        for c in cats[:4]:
-            chip_bits.append(
-                '<span style="display:inline-flex;align-items:center;gap:5px;'
-                "padding:4px 12px;border-radius:4px;font-size:.62rem;font-weight:600;"
-                "letter-spacing:.08em;text-transform:uppercase;"
-                "background:rgba(193,127,78,0.15);color:var(--copper-glow);"
-                'border:1px solid rgba(193,127,78,0.2);">'
-                f"{esc_text(c)}</span>"
-            )
+    chip_bits = []
+    for c in cats[:4]:
+        chip_bits.append(
+            '<span style="display:inline-flex;align-items:center;gap:5px;'
+            "padding:4px 12px;border-radius:4px;font-size:.62rem;font-weight:600;"
+            "letter-spacing:.08em;text-transform:uppercase;"
+            "background:rgba(193,127,78,0.15);color:var(--copper-glow);"
+            'border:1px solid rgba(193,127,78,0.2);">'
+            f"{esc_text(c)}</span>"
+        )
+    if is_claimed(biz):
+        chip_bits.append(claimed_badge_html("hero"))
+    if chip_bits:
         chips = (
             '<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">'
             + "".join(chip_bits)
@@ -837,7 +992,11 @@ def upgrade_page(
         r'(?:<meta itemprop="[^"]+" content="[^"]*"/>\s*)*',
         f'<article itemscope itemtype="https://schema.org/{stype}">\n'
         f'<meta itemprop="name" content="{esc(name)}"/>\n'
-        + (f'<meta itemprop="telephone" content="{esc(biz["p"])}"/>\n' if biz.get("p") else "")
+        + (
+            f'<meta itemprop="telephone" content="{esc(format_phone(biz["p"]))}"/>\n'
+            if biz.get("p")
+            else ""
+        )
         + (f'<meta itemprop="url" content="{esc(biz["w"])}"/>\n' if biz.get("w") else "")
         + "\n",
         html,
@@ -845,13 +1004,25 @@ def upgrade_page(
     )
 
     # --- About intro ---
-    if cats:
+    if biz.get("d"):
+        # Owner-provided copy: keep a light hub follow-up only when unclaimed
+        follow_p = ""
+        if not is_claimed(biz):
+            follow_p = (
+                "\n        <p>Browse their trade categories below, or explore our "
+                '<a href="../traverse-city-home-builders" '
+                'style="color:var(--copper-warm);font-weight:600;text-decoration:none;">'
+                "Traverse City home builders</a> hub for the wider Northwest Michigan market.</p>"
+            )
+        about_paras = f"        <p>{esc_text(intro)}</p>{follow_p}"
+    elif cats:
         follow = (
             "Browse their trade categories below, or explore our "
             '<a href="../traverse-city-home-builders" '
             'style="color:var(--copper-warm);font-weight:600;text-decoration:none;">'
             "Traverse City home builders</a> hub for the wider Northwest Michigan market."
         )
+        about_paras = f"        <p>{esc_text(intro)}</p>\n        <p>{follow}</p>"
     else:
         follow = (
             "Explore our "
@@ -862,17 +1033,26 @@ def upgrade_page(
             'style="color:var(--copper-warm);font-weight:600;text-decoration:none;">'
             "full category directory</a> for more Northwest Michigan contractors."
         )
+        about_paras = f"        <p>{esc_text(intro)}</p>\n        <p>{follow}</p>"
     about = (
         f'      <div class="section-label">About</div>\n'
         f"      <h2>About {esc_text(name)}</h2>\n"
         f'      <div class="about-text">\n'
-        f"        <p>{esc_text(intro)}</p>\n"
-        f"        <p>{follow}</p>\n"
+        f"{about_paras}\n"
         f"      </div>"
     )
+    areas_block = service_areas_html(biz)
+    about_replacement = (
+        '<div class="about-section">\n' + about + "\n    </div>\n"
+    )
+    if areas_block:
+        about_replacement += "    \n    " + areas_block + "\n"
+    about_replacement += "    \n    "
     html = re.sub(
-        r'<div class="about-section">\s*.*?</div>\s*(?=<div class="section-label">|<div class="gallery-section">)',
-        '<div class="about-section">\n' + about + "\n    </div>\n    \n    ",
+        r'<div class="about-section">\s*.*?</div>\s*'
+        r'(?:<div class="service-areas"[^>]*>.*?</div>\s*)?'
+        r'(?=<div class="section-label">|<div class="gallery-section">)',
+        about_replacement,
         html,
         count=1,
         flags=re.S,
@@ -899,19 +1079,37 @@ def upgrade_page(
             flags=re.S,
         )
 
-    # --- Sidebar: replace from first sidebar-card through end of detail-sidebar ---
+    # --- Claimed listings: drop empty gallery wireframe + claim CTA banner ---
+    if is_claimed(biz) and not has_photos(biz):
+        html = remove_div_by_class(html, "gallery-section")
+    if is_claimed(biz):
+        html = remove_div_by_class(html, "claim-banner")
+
+    # --- Sidebar: replace detail-sidebar body (balanced), keep wrapper ---
     actions = sidebar_actions_html(biz)
     info = sidebar_info_html(biz)
     loc_card = location_card_html(biz)
     sidebar_parts = [p for p in (actions, info, loc_card) if p]
     sidebar_body = "\n    \n    ".join(sidebar_parts)
-    html = re.sub(
-        r'(<div class="detail-sidebar">)\s*.*?(\n  </div>\n</div>\n</article>)',
-        r"\1\n    " + sidebar_body + r"\2",
-        html,
-        count=1,
-        flags=re.S,
-    )
+    sb_m = re.search(r'<div class="detail-sidebar">', html)
+    if sb_m:
+        # Replace the whole detail-sidebar element with a fresh one
+        html = remove_div_by_class(html, "detail-sidebar")
+        # remove_div_by_class leaves a newline+spaces where the div was; insert new sidebar there
+        marker = "\n    "
+        # Prefer inserting before detail-wrap close / article when possible
+        insert_at = html.find("</div>\n</article>")
+        if insert_at < 0:
+            insert_at = html.find("</article>")
+        if insert_at >= 0:
+            # Walk back: the </div> before </article> closes detail-wrap
+            html = (
+                html[:insert_at]
+                + f'<div class="detail-sidebar">\n    {sidebar_body}\n  </div>\n'
+                + html[insert_at:]
+            )
+        else:
+            html += f'<div class="detail-sidebar">\n    {sidebar_body}\n  </div>\n'
 
     # --- Similar / related ---
     related = related_businesses(biz, all_biz)
@@ -940,6 +1138,21 @@ def upgrade_page(
         html,
     )
 
+    # Claimed-badge CSS for embedded page stylesheets (business pages don't link style.css)
+    if is_claimed(biz) and ".cred-badge.claimed-badge{" not in html:
+        claimed_css = (
+            ".cred-badge.claimed-badge{background:rgba(45,95,59,0.12);"
+            "border:1px solid rgba(45,95,59,0.22);gap:6px;}"
+            ".cred-badge.claimed-badge svg{width:14px;height:14px;flex-shrink:0;}"
+            ".claimed-badge svg{width:14px;height:14px;flex-shrink:0;display:block;}"
+        )
+        html = re.sub(
+            r"(\.cred-badge\{[^}]+\})",
+            r"\1\n" + claimed_css,
+            html,
+            count=1,
+        )
+
     # Safety: no template leaks
     if "${" in html or "undefined" in html:
         raise RuntimeError(f"Template leak detected in {path.name}")
@@ -953,28 +1166,124 @@ def upgrade_page(
 CAT_SLUGS: dict[str, str] = {}
 
 
+def remove_div_by_class(html: str, class_name: str) -> str:
+    """Remove the first <div class="class_name">…</div> with balanced nesting."""
+    token = f'<div class="{class_name}"'
+    start = html.find(token)
+    if start < 0:
+        # allow trailing attributes / extra classes
+        m = re.search(rf'<div class="[^"]*\b{re.escape(class_name)}\b[^"]*"', html)
+        if not m:
+            return html
+        start = m.start()
+    i = html.find(">", start)
+    if i < 0:
+        return html
+    depth = 1
+    pos = i + 1
+    while pos < len(html) and depth:
+        next_open = html.find("<div", pos)
+        next_close = html.find("</div>", pos)
+        if next_close < 0:
+            return html
+        if next_open != -1 and next_open < next_close:
+            depth += 1
+            pos = next_open + 4
+        else:
+            depth -= 1
+            pos = next_close + 6
+    # Trim surrounding whitespace so claimed pages don't leave a blank gap
+    left = start
+    while left > 0 and html[left - 1] in " \t":
+        left -= 1
+    if left > 0 and html[left - 1] == "\n":
+        left -= 1
+    return html[:left] + "\n    " + html[pos:]
+
+
+def fix_phone_website_rows(html: str) -> str:
+    """Repair broken Phone tel: quotes and rename Web → Website labels."""
+    # Broken generator output: <a href="tel:+1...>"  (missing closing quote).
+    # Keep the capture tight (digits / + only) so we don't swallow later tags.
+    html = re.sub(
+        r'(<span class="si-label">Phone</span><a href="tel:)(\+?\d+)>',
+        r'\1\2">',
+        html,
+    )
+    # Undo a prior over-greedy fix that produced </li">
+    html = html.replace("</li\">", "</li>")
+    html = html.replace(
+        '<span class="si-label">Web</span>',
+        '<span class="si-label">Website</span>',
+    )
+    return html
+
+
 def main() -> None:
     global CAT_SLUGS
+    only: set[str] | None = None
+    flags = set(sys.argv[1:])
+    fix_all_phone = "--fix-phone-rows" in flags
+    if "--only" in flags:
+        raw = sys.argv[1:]
+        i = raw.index("--only")
+        only = {a for a in raw[i + 1 :] if not a.startswith("--")}
+        if not only:
+            raise SystemExit("usage: upgrade_business_pages.py --only <slug> [slug...]")
+
     businesses = extract_businesses()
     by_slug = {b["s"]: b for b in businesses}
     CAT_SLUGS = build_cat_slug_map()
     icons = build_icon_map()
 
     changed = 0
+    phone_fixed = 0
     missing = []
     for path in sorted(BIZ_DIR.glob("*.html")):
         slug = path.stem
+        if only is not None and slug not in only:
+            if fix_all_phone:
+                text = path.read_text(encoding="utf-8")
+                fixed = fix_phone_website_rows(text)
+                if fixed != text:
+                    path.write_text(fixed, encoding="utf-8")
+                    phone_fixed += 1
+            continue
         biz = by_slug.get(slug)
         if not biz:
             missing.append(slug)
             continue
         if upgrade_page(path, biz, businesses, icons):
             changed += 1
+        elif fix_all_phone:
+            text = path.read_text(encoding="utf-8")
+            fixed = fix_phone_website_rows(text)
+            if fixed != text:
+                path.write_text(fixed, encoding="utf-8")
+                phone_fixed += 1
 
-    print(f"Upgraded {changed} business pages ({len(businesses)} in data)")
-    if missing:
+    if only is None and fix_all_phone:
+        for path in sorted(BIZ_DIR.glob("*.html")):
+            if path.stem in by_slug:
+                continue
+            text = path.read_text(encoding="utf-8")
+            fixed = fix_phone_website_rows(text)
+            if fixed != text:
+                path.write_text(fixed, encoding="utf-8")
+                phone_fixed += 1
+
+    scope = f" (only {', '.join(sorted(only))})" if only else ""
+    print(f"Upgraded {changed} business pages{scope} ({len(businesses)} in data)")
+    if phone_fixed:
+        print(f"Fixed Phone/Website rows on {phone_fixed} pages")
+    if missing and only is None:
         print(f"WARNING: {len(missing)} HTML files with no data match: {missing[:10]}")
         sys.exit(1)
+    if only is not None:
+        not_found = [s for s in only if s not in by_slug]
+        if not_found:
+            print(f"ERROR: slug(s) not in data: {not_found}")
+            sys.exit(1)
 
 
 if __name__ == "__main__":
