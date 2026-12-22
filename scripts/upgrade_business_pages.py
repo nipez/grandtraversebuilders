@@ -7,11 +7,13 @@ each business/*.html page. Uses only fields that exist in the data — never
 invents reviews, ratings, licenses, or towns.
 
 Optional listing fields (all default off / empty):
-  claimed (bool) — claimed listing UI: Claimed Business badges, no claim CTA,
+  claimed (bool) — claimed listing UI: Verified & Claimed badges, no claim CTA,
                    hide empty photo gallery wireframe
   d (str)        — custom About paragraph (replaces boilerplate intro)
   areas (list)   — service-area labels for hero subtitle + Service Areas callout
   photos (list)  — when present and non-empty, empty-gallery hide is skipped
+  logo (str)     — site-relative path to a self-hosted logo image
+  hero_image (str) — site-relative path to a self-hosted hero/cover photo
 
 Run:  python3 scripts/upgrade_business_pages.py
       python3 scripts/upgrade_business_pages.py --only the-versatile-electrician
@@ -140,15 +142,91 @@ PHONE_SVG = (
 
 HUB_BLOCK = (
     "<!-- gtb-hub-link -->\n"
-    '<p class="biz-hub-context" style="max-width:1340px;margin:0 auto;padding:0 40px 12px;'
-    'font-size:.88rem;line-height:1.7;color:var(--text-light);">'
+    '<p class="biz-hub-context">'
     "Exploring the local market? See our "
-    '<a href="../traverse-city-home-builders" '
-    'style="color:var(--copper-warm);font-weight:600;text-decoration:none;">'
+    '<a href="../traverse-city-home-builders">'
     "Traverse City home builders</a> hub for an overview, then compare listings "
     "in the full directory."
     "</p>\n"
 )
+
+# Modern business-page presentation CSS injected into embedded <style> blocks
+BIZ_MODERN_CSS = """
+/* === Modern business listing presentation === */
+body.biz-page{background:#F8F9FA;}
+body.biz-page .top-bar{display:none!important;}
+.biz-hub-context{max-width:1340px;margin:0 auto;padding:8px 40px 28px;font-size:.9rem;line-height:1.7;color:var(--text-light);}
+.biz-hub-context a{color:var(--copper-warm);font-weight:600;text-decoration:none;}
+.biz-hub-context a:hover{text-decoration:underline;}
+.page-hero.biz-hero{padding:56px 40px 52px;}
+.page-hero.biz-hero--has-photo{padding:72px 40px 64px;min-height:320px;display:flex;align-items:flex-end;}
+.biz-hero-photo-bg{background-size:cover;background-position:center;background-repeat:no-repeat;}
+.biz-hero-photo-bg::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,25,32,0.55) 0%,rgba(14,25,32,0.78) 55%,rgba(14,25,32,0.92) 100%);opacity:1;}
+.biz-hero-photo-bg::after{display:none;}
+.biz-hero-content{display:flex;align-items:center;gap:28px;flex-wrap:wrap;width:100%;}
+.biz-logo-wrap{width:88px;height:88px;border-radius:16px;background:#fff;padding:8px;box-shadow:0 8px 28px rgba(0,0,0,0.22);flex-shrink:0;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.biz-logo-wrap img{width:100%;height:100%;object-fit:contain;display:block;border-radius:10px;}
+.biz-hero-avatar{width:88px;height:88px;font-size:1.65rem;border-radius:16px;flex-shrink:0;}
+.biz-hero-meta{flex:1;min-width:220px;}
+.biz-hero-chips{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center;}
+.biz-cat-chip{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:rgba(255,255,255,0.1);color:rgba(244,241,236,0.85);border:1px solid rgba(255,255,255,0.14);}
+.claimed-badge,.claimed-badge--hero{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:999px;font-size:.875rem;font-weight:700;letter-spacing:0;text-transform:none;background:#10B981;color:#fff;border:none;line-height:1.2;box-shadow:0 2px 10px rgba(16,185,129,0.35);}
+.claimed-badge svg,.claimed-badge--hero svg{width:15px;height:15px;flex-shrink:0;display:block;stroke:#fff;}
+.biz-hero h1,.page-hero.biz-hero h1{font-size:clamp(2.1rem,4.2vw,3rem)!important;font-weight:800;line-height:1.1;max-width:820px;color:var(--stone);}
+.biz-verified-sub{margin-top:10px;font-size:.92rem;color:rgba(244,241,236,0.62);font-weight:500;}
+.page-hero.biz-hero .page-hero-desc{margin-top:8px;font-size:1.05rem;line-height:1.65;color:rgba(244,241,236,0.62);max-width:640px;}
+.detail-wrap{padding:48px 40px 72px;gap:40px;background:#F8F9FA;}
+.detail-main .section-label{font-size:.72rem;letter-spacing:.14em;margin-bottom:10px;}
+.about-section{margin-bottom:48px;background:#fff;border:1px solid rgba(28,43,54,0.06);border-radius:14px;padding:32px 36px;}
+.about-section h2{font-size:clamp(1.45rem,2.2vw,1.75rem);font-weight:700;margin-bottom:16px;}
+.about-text{font-size:1.05rem;line-height:1.7;color:var(--text);}
+.about-text p{margin-bottom:14px;}
+.service-areas{margin:0 0 36px;background:#fff;border:1px solid rgba(28,43,54,0.06);border-radius:14px;padding:28px 32px;}
+.service-areas h2{font-size:clamp(1.35rem,2vw,1.6rem);font-weight:700;margin:0 0 4px;}
+.area-pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;}
+.area-pill{display:inline-flex;align-items:center;padding:8px 16px;border-radius:999px;font-size:.9rem;font-weight:600;color:var(--slate);background:#F1F3F5;border:1px solid rgba(28,43,54,0.06);}
+.biz-services-block{background:#fff;border:1px solid rgba(28,43,54,0.06);border-radius:14px;padding:28px 32px;margin-bottom:8px;}
+.biz-services-block .section-label{margin-bottom:8px;}
+.biz-services-block > h2,.services-heading{font-family:'DM Sans',sans-serif;font-size:clamp(1.35rem,2vw,1.6rem);font-weight:700;color:var(--slate);margin:0 0 16px;}
+.services-grid{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:0;}
+.service-card{padding:12px 16px;background:#F8F9FA;border-radius:10px;border:1px solid rgba(28,43,54,0.06);display:inline-flex;align-items:center;gap:10px;min-width:0;}
+.service-card:nth-child(even){background:#F8F9FA;}
+.service-card:hover{transform:none;box-shadow:none;border-color:rgba(28,43,54,0.14);background:#fff;}
+.service-card-icon{width:auto;height:auto;background:transparent;margin:0;color:var(--slate);}
+.service-card-icon svg{width:18px;height:18px;}
+.service-card-name{font-size:.92rem;font-weight:600;}
+.service-card-desc{display:none;}
+.detail-sidebar{position:sticky;top:92px;}
+.sidebar-card.sidebar-card--action{padding:0;overflow:hidden;border-radius:14px;border:1px solid rgba(28,43,54,0.08);box-shadow:0 8px 28px rgba(14,25,32,0.05);background:#fff;}
+.sidebar-action-body{padding:24px 24px 20px;}
+.sidebar-status{display:flex;align-items:center;gap:8px;margin-bottom:16px;font-size:.9rem;font-weight:700;color:#059669;}
+.sidebar-status .claimed-badge{font-size:.8125rem;padding:6px 12px;}
+.sidebar-actions{display:flex;flex-direction:column;gap:10px;margin-bottom:18px;}
+.sidebar-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 18px;border-radius:8px;font-size:.9rem;font-weight:700;letter-spacing:0;text-transform:none;}
+.sidebar-info{list-style:none;font-size:.92rem;margin:0;padding:0;border-top:1px solid rgba(28,43,54,0.06);}
+.sidebar-info li{padding:12px 0;border-bottom:1px solid rgba(28,43,54,0.05);display:flex;align-items:flex-start;gap:12px;color:var(--text);line-height:1.45;}
+.sidebar-info li:last-child{border-bottom:none;}
+.sidebar-info .si-label{font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-soft);min-width:72px;padding-top:2px;}
+.sidebar-map{border-top:1px solid rgba(28,43,54,0.06);}
+.sidebar-map iframe{width:100%;height:168px;border:0;display:block;}
+.sidebar-map-footer{padding:14px 24px 18px;display:flex;flex-direction:column;gap:10px;}
+.sidebar-map-footer .directions-link{font-size:.9rem;font-weight:700;color:var(--copper-warm);text-decoration:none;}
+.sidebar-map-footer .directions-link:hover{text-decoration:underline;}
+.sidebar-owner-link{font-size:.8rem;color:var(--text-soft);text-decoration:underline;text-underline-offset:2px;}
+.sidebar-owner-link:hover{color:var(--text);}
+.cred-badge.claimed-badge{background:#10B981;border:none;color:#fff;text-transform:none;letter-spacing:0;font-size:.8125rem;padding:6px 12px;border-radius:999px;gap:6px;}
+.cred-badge.claimed-badge svg{stroke:#fff;width:14px;height:14px;}
+.similar-section{background:#F8F9FA;padding:24px 40px 72px;}
+@media(max-width:900px){
+  .page-hero.biz-hero,.page-hero.biz-hero--has-photo{padding:44px 20px 40px;min-height:0;}
+  .biz-logo-wrap,.biz-hero-avatar{width:72px;height:72px;}
+  .detail-wrap{padding:28px 20px 56px;gap:28px;}
+  .about-section,.service-areas,.biz-services-block{padding:24px 20px;border-radius:12px;}
+  .biz-hub-context{padding:4px 20px 22px;}
+  .similar-section{padding:12px 20px 56px;}
+  .detail-sidebar{position:static;}
+}
+"""
 
 
 def esc(s: str) -> str:
@@ -398,19 +476,38 @@ def format_areas_list(areas: list[str]) -> str:
 
 
 def claimed_badge_html(size: str = "hero") -> str:
-    """Claimed Business chip with checkmark SVG (hero or sidebar)."""
+    """High-contrast Verified & Claimed pill with checkmark SVG."""
+    label = "Verified &amp; Claimed"
     if size == "sidebar":
+        return f'<span class="cred-badge claimed-badge">{ICON_CHECK} {label}</span>'
+    return (
+        f'<span class="claimed-badge claimed-badge--hero">{ICON_CHECK} {label}</span>'
+    )
+
+
+def asset_href(path: str | None) -> str | None:
+    """Convert site-relative asset path to page-relative ../ path."""
+    if not path:
+        return None
+    p = str(path).lstrip("/")
+    if p.startswith("../"):
+        return p
+    if p.startswith("assets/"):
+        return f"../{p}"
+    return f"../{p}"
+
+
+def logo_html(biz: dict, initials: str, color: str) -> str:
+    logo = asset_href(biz.get("logo"))
+    if logo:
         return (
-            f'<span class="cred-badge claimed-badge">{ICON_CHECK} '
-            "Claimed Business</span>"
+            f'<div class="biz-logo-wrap">'
+            f'<img src="{esc(logo)}" alt="{esc(biz["n"])} logo" width="88" height="88" '
+            f'loading="eager" decoding="async"/></div>'
         )
     return (
-        '<span class="claimed-badge" style="display:inline-flex;align-items:center;'
-        "gap:5px;padding:4px 12px;border-radius:4px;font-size:.62rem;font-weight:600;"
-        "letter-spacing:.08em;text-transform:uppercase;"
-        "background:rgba(45,95,59,0.12);color:var(--pine);"
-        'border:1px solid rgba(45,95,59,0.22);">'
-        f"{ICON_CHECK} Claimed Business</span>"
+        f'<div class="card-avatar biz-hero-avatar" style="background:{color};">'
+        f"{esc_text(initials)}</div>"
     )
 
 
@@ -581,6 +678,14 @@ def build_schema(biz: dict) -> tuple[dict, dict]:
         # Only emit address if we have locality or street
         if addr.get("addressLocality") or addr.get("streetAddress"):
             lb["address"] = {"@type": "PostalAddress", **addr}
+    logo = biz.get("logo")
+    hero_img = biz.get("hero_image")
+    if logo:
+        lb["logo"] = f"{SITE}/{str(logo).lstrip('/')}"
+    if hero_img:
+        lb["image"] = f"{SITE}/{str(hero_img).lstrip('/')}"
+    elif logo:
+        lb["image"] = f"{SITE}/{str(logo).lstrip('/')}"
     cats = biz.get("c") or []
     if cats:
         lb["knowsAbout"] = cats
@@ -612,7 +717,7 @@ def services_html(biz: dict, icons: dict[str, str]) -> str:
     cards = []
     for c in cats:
         slug = cat_slug(c, CAT_SLUGS)
-        icon = icons.get(c, "🔧")
+        icon = icons.get(c, ICON_CHECK)
         cards.append(
             f'<a href="../category/{esc(slug)}" class="service-card" '
             f'style="text-decoration:none;color:inherit;">'
@@ -621,12 +726,16 @@ def services_html(biz: dict, icons: dict[str, str]) -> str:
             f'<div class="service-card-desc">View category</div></a>'
         )
     return (
-        '<div class="section-label">Services &amp; Specialties</div>'
-        f'<div class="services-grid">{"".join(cards)}</div>'
+        '<div class="biz-services-block">\n'
+        '      <div class="section-label">Services &amp; Specialties</div>\n'
+        "      <h2 class=\"services-heading\">Trades &amp; Categories</h2>\n"
+        f'      <div class="services-grid">{"".join(cards)}</div>\n'
+        "    </div>"
     )
 
 
-def sidebar_actions_html(biz: dict) -> str:
+def sidebar_html(biz: dict) -> str:
+    """Single sticky action card: CTAs + facts (once) + compact map."""
     buttons = []
     if biz.get("p"):
         phone_disp = format_phone(biz["p"])
@@ -639,26 +748,7 @@ def sidebar_actions_html(biz: dict) -> str:
             f'<a href="{esc(biz["w"])}" target="_blank" rel="noopener" '
             f'class="sidebar-btn secondary">{ICON_GLOBE} Visit Website</a>'
         )
-    if biz.get("a"):
-        q = quote(biz["a"])
-        buttons.append(
-            f'<a href="https://www.google.com/maps/search/?api=1&amp;query={q}" '
-            f'target="_blank" rel="noopener" class="sidebar-btn secondary">'
-            f"{ICON_MAP_PIN} Get Directions</a>"
-        )
-    if not buttons:
-        return ""
-    return (
-        '<div class="sidebar-card">\n'
-        "      <h3>Contact</h3>\n"
-        '      <div class="sidebar-actions">\n'
-        f'        {" ".join(buttons)}\n'
-        "      </div>\n"
-        "    </div>"
-    )
 
-
-def sidebar_info_html(biz: dict) -> str:
     items = []
     if biz.get("a"):
         items.append(
@@ -667,8 +757,6 @@ def sidebar_info_html(biz: dict) -> str:
         )
     if biz.get("p"):
         phone_disp = format_phone(biz["p"])
-        # NOTE: closing quote after tel: href is required — missing it merges
-        # the Phone row into the Website link in browsers.
         items.append(
             f'<li><span class="si-label">Phone</span>'
             f'<a href="tel:{esc(tel_href(biz["p"]))}">'
@@ -680,66 +768,81 @@ def sidebar_info_html(biz: dict) -> str:
             f'<a href="{esc(biz["w"])}" target="_blank" rel="noopener">'
             f"{esc_text(display_host(biz['w']))}</a></li>"
         )
-    cats = biz.get("c") or []
-    if cats:
-        linked = []
-        for c in cats:
-            slug = cat_slug(c, CAT_SLUGS)
-            linked.append(
-                f'<a href="../category/{esc(slug)}" '
-                f'style="color:var(--copper-warm);text-decoration:none;">'
-                f"{esc_text(c)}</a>"
-            )
+    trade = primary_trade(biz)
+    if trade:
+        slug = cat_slug(trade, CAT_SLUGS)
         items.append(
-            f'<li><span class="si-label">Trades</span>'
-            f'<span>{", ".join(linked)}</span></li>'
+            f'<li><span class="si-label">Primary Trade</span>'
+            f'<span><a href="../category/{esc(slug)}" '
+            f'style="color:var(--copper-warm);text-decoration:none;">'
+            f"{esc_text(trade)}</a></span></li>"
         )
-    if not items:
-        return ""
+
+    status = ""
     if is_claimed(biz):
-        cred = claimed_badge_html("sidebar")
-        owner = (
-            f'<p style="margin-top:14px;font-size:.78rem;line-height:1.5;'
-            f'color:var(--text-soft);">'
-            f'<a href="../claim?business={quote(biz["n"])}" '
-            f'style="color:var(--text-soft);text-decoration:underline;'
-            f'text-underline-offset:2px;">Owner? Request an update</a></p>'
+        status = (
+            f'<div class="sidebar-status">{claimed_badge_html("sidebar")}</div>\n'
+            "      "
         )
     else:
-        cred = '<span class="cred-badge">Directory Listing</span>'
+        status = (
+            '<div class="sidebar-status" style="color:var(--text-soft);'
+            'font-weight:600;">'
+            '<span class="cred-badge">Directory Listing</span></div>\n      '
+        )
+
+    actions = ""
+    if buttons:
+        actions = (
+            f'<div class="sidebar-actions">\n        {" ".join(buttons)}\n'
+            "      </div>\n      "
+        )
+
+    info = ""
+    if items:
+        info = f'<ul class="sidebar-info">{"".join(items)}</ul>\n      '
+
+    map_block = ""
+    if biz.get("a"):
+        q = quote(biz["a"])
         owner = ""
-    return (
-        '<div class="sidebar-card">\n'
-        "      <h3>Business Info</h3>\n"
-        f'      <ul class="sidebar-info">{"".join(items)}</ul>\n'
-        '      <div class="sidebar-creds">\n'
-        f"        {cred}\n"
-        "      </div>\n"
-        f"      {owner}\n"
-        "    </div>"
-    )
+        if is_claimed(biz):
+            owner = (
+                f'<a class="sidebar-owner-link" '
+                f'href="../claim?business={quote(biz["n"])}">'
+                "Owner? Request an update</a>"
+            )
+        map_block = (
+            '<div class="sidebar-map">'
+            f'<iframe src="https://www.google.com/maps?q={q}&amp;output=embed" '
+            'title="Map" allowfullscreen="" loading="lazy" '
+            'referrerpolicy="no-referrer-when-downgrade"></iframe>'
+            '<div class="sidebar-map-footer">'
+            f'<a class="directions-link" href="https://www.google.com/maps/search/'
+            f'?api=1&amp;query={q}" target="_blank" rel="noopener">'
+            f"{ICON_MAP_PIN} Get Directions</a>"
+            f"{owner}"
+            "</div></div>"
+        )
+    elif is_claimed(biz):
+        map_block = (
+            '<div class="sidebar-map-footer" style="border-top:1px solid '
+            'rgba(28,43,54,0.06);">'
+            f'<a class="sidebar-owner-link" '
+            f'href="../claim?business={quote(biz["n"])}">'
+            "Owner? Request an update</a></div>"
+        )
 
-
-def location_card_html(biz: dict) -> str:
-    if not biz.get("a"):
+    if not (buttons or items or map_block):
         return ""
-    q = quote(biz["a"])
-    addr = esc_text(biz["a"])
+
     return (
-        '<div class="sidebar-card" style="padding:0;overflow:hidden;">'
-        '<div style="width:100%;height:200px;">'
-        f'<iframe src="https://www.google.com/maps?q={q}&amp;output=embed" '
-        'width="100%" height="200" style="border:0;display:block;" '
-        'allowfullscreen="" loading="lazy" '
-        'referrerpolicy="no-referrer-when-downgrade"></iframe>'
-        "</div>"
-        '<div style="padding:16px 28px 20px;">'
-        f'<h3 style="margin-bottom:12px;">{ICON_MAP_PIN} Location</h3>'
-        f'<div style="font-size:1rem;color:var(--text-light);margin-bottom:14px;'
-        f'line-height:1.5;">{addr}</div>'
-        f'<a href="https://www.google.com/maps/search/?api=1&amp;query={q}" '
-        'target="_blank" rel="noopener" class="sidebar-btn secondary">'
-        "Get Directions</a></div></div>"
+        '<div class="sidebar-card sidebar-card--action">\n'
+        '      <div class="sidebar-action-body">\n'
+        f"      {status}{actions}{info}"
+        "      </div>\n"
+        f"      {map_block}\n"
+        "    </div>"
     )
 
 
@@ -748,18 +851,13 @@ def service_areas_html(biz: dict) -> str:
     if not areas:
         return ""
     pills = "".join(
-        '<span style="display:inline-flex;align-items:center;padding:6px 14px;'
-        "border-radius:4px;font-size:.82rem;font-weight:600;color:var(--slate);"
-        "background:var(--stone);border:1px solid rgba(28,43,54,0.08);\">"
-        f"{esc_text(a)}</span>"
-        for a in areas
+        f'<span class="area-pill">{esc_text(a)}</span>' for a in areas
     )
     return (
-        '<div class="service-areas" style="margin:36px 0 8px;">\n'
+        '<div class="service-areas">\n'
         '      <div class="section-label">Service Areas</div>\n'
         "      <h2>Where They Work</h2>\n"
-        f'      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">'
-        f"{pills}</div>\n"
+        f'      <div class="area-pills">{pills}</div>\n'
         "    </div>"
     )
 
@@ -938,49 +1036,95 @@ def upgrade_page(
         flags=re.S,
     )
 
-    # --- Breadcrumbs + hub ---
+    # --- Remove stats ticker from business pages (open cleanly on main nav) ---
     html = re.sub(
-        r'<div class="breadcrumbs">.*?</div>\s*(?:<!-- gtb-hub-link -->\s*'
-        r'<p class="biz-hub-context"[^>]*>.*?</p>\s*)?',
-        breadcrumbs_html(biz) + "\n" + HUB_BLOCK,
+        r'<div class="top-bar">.*?</div>\s*',
+        "",
         html,
         count=1,
         flags=re.S,
     )
 
-    # --- Hero: keep structure, refresh H1, location, trade chips, claimed badge ---
+    # Mark body for page-scoped modern styles
+    if 'class="biz-page"' not in html and "class='biz-page'" not in html:
+        html = re.sub(
+            r"<body([^>]*)>",
+            lambda m: (
+                m.group(0)
+                if "biz-page" in m.group(1)
+                else f'<body class="biz-page"{m.group(1)}>'
+                if m.group(1).startswith(" ")
+                else f'<body class="biz-page" {m.group(1).lstrip()}>'
+                if m.group(1)
+                else '<body class="biz-page">'
+            ),
+            html,
+            count=1,
+        )
+
+    # --- Breadcrumbs only (hub link moved below profile content) ---
+    html = re.sub(
+        r'<div class="breadcrumbs">.*?</div>\s*(?:<!-- gtb-hub-link -->\s*'
+        r'<p class="biz-hub-context"[^>]*>.*?</p>\s*)?',
+        breadcrumbs_html(biz) + "\n",
+        html,
+        count=1,
+        flags=re.S,
+    )
+    # Strip any leftover hub blocks near the top chrome
+    html = re.sub(
+        r'<!-- gtb-hub-link -->\s*<p class="biz-hub-context"[^>]*>.*?</p>\s*',
+        "",
+        html,
+        flags=re.S,
+    )
+
+    # --- Hero: logo / photo backdrop / verified badge ---
     cats = biz.get("c") or []
-    chips = ""
     chip_bits = []
     for c in cats[:4]:
-        chip_bits.append(
-            '<span style="display:inline-flex;align-items:center;gap:5px;'
-            "padding:4px 12px;border-radius:4px;font-size:.62rem;font-weight:600;"
-            "letter-spacing:.08em;text-transform:uppercase;"
-            "background:rgba(193,127,78,0.15);color:var(--copper-glow);"
-            'border:1px solid rgba(193,127,78,0.2);">'
-            f"{esc_text(c)}</span>"
-        )
+        chip_bits.append(f'<span class="biz-cat-chip">{esc_text(c)}</span>')
     if is_claimed(biz):
         chip_bits.append(claimed_badge_html("hero"))
+    chips = ""
     if chip_bits:
-        chips = (
-            '<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">'
-            + "".join(chip_bits)
-            + "</div>"
+        chips = f'<div class="biz-hero-chips">{"".join(chip_bits)}</div>'
+    verified_sub = ""
+    if is_claimed(biz):
+        verified_sub = (
+            '<p class="biz-verified-sub">Owner-verified business profile</p>'
         )
+    hero_href = asset_href(biz.get("hero_image")) if is_claimed(biz) else None
+    hero_classes = "page-hero biz-hero"
+    bg_classes = "page-hero-bg"
+    bg_style = ""
+    if hero_href:
+        hero_classes += " biz-hero--has-photo"
+        bg_classes += " biz-hero-photo-bg"
+        bg_style = f' style="background-image:url(\'{esc(hero_href)}\');"'
     hero_inner = (
-        f'<div class="card-avatar" style="background:{color};width:68px;height:68px;'
-        f'font-size:1.5rem;border-radius:12px;flex-shrink:0;">{esc_text(initials)}</div>\n'
-        f"  <div>\n"
+        f"{logo_html(biz, initials, color)}\n"
+        f'  <div class="biz-hero-meta">\n'
         f"    {chips}\n"
-        f'    <h1 style="font-size:clamp(1.8rem,3.5vw,2.6rem);">{esc_text(name)}</h1>\n'
-        f'    <p class="page-hero-desc" style="margin-top:6px;">{hero_location_line(biz)}</p>\n'
+        f"    <h1>{esc_text(name)}</h1>\n"
+        f"    {verified_sub}\n"
+        f'    <p class="page-hero-desc">{hero_location_line(biz)}</p>\n'
         f"  </div>"
     )
+    # Replace entire hero section for clean class/structure control
     html = re.sub(
-        r'(<div class="page-hero-content"[^>]*>)\s*.*?(</div>\s*</section>)',
-        r"\1\n  " + hero_inner + r"\n</div>\n</section>",
+        r'<section class="page-hero"[^>]*>\s*'
+        r'<div class="page-hero-bg"[^>]*>\s*</div>\s*'
+        r'<div class="page-hero-content"[^>]*>\s*.*?'
+        r"</div>\s*</section>",
+        (
+            f'<section class="{hero_classes}">\n'
+            f'<div class="{bg_classes}"{bg_style}></div>\n'
+            f'<div class="page-hero-content biz-hero-content">\n'
+            f"  {hero_inner}\n"
+            f"</div>\n"
+            f"</section>"
+        ),
         html,
         count=1,
         flags=re.S,
@@ -1003,9 +1147,8 @@ def upgrade_page(
         count=1,
     )
 
-    # --- About intro ---
+    # --- Rebuild detail-main column (about / areas / services / optional CTAs) ---
     if biz.get("d"):
-        # Owner-provided copy: keep a light hub follow-up only when unclaimed
         follow_p = ""
         if not is_claimed(biz):
             follow_p = (
@@ -1034,101 +1177,87 @@ def upgrade_page(
             "full category directory</a> for more Northwest Michigan contractors."
         )
         about_paras = f"        <p>{esc_text(intro)}</p>\n        <p>{follow}</p>"
-    about = (
-        f'      <div class="section-label">About</div>\n'
-        f"      <h2>About {esc_text(name)}</h2>\n"
-        f'      <div class="about-text">\n'
-        f"{about_paras}\n"
-        f"      </div>"
-    )
-    areas_block = service_areas_html(biz)
-    about_replacement = (
-        '<div class="about-section">\n' + about + "\n    </div>\n"
-    )
-    if areas_block:
-        about_replacement += "    \n    " + areas_block + "\n"
-    about_replacement += "    \n    "
-    html = re.sub(
-        r'<div class="about-section">\s*.*?</div>\s*'
-        r'(?:<div class="service-areas"[^>]*>.*?</div>\s*)?'
-        r'(?=<div class="section-label">|<div class="gallery-section">)',
-        about_replacement,
-        html,
-        count=1,
-        flags=re.S,
-    )
 
-    # --- Services grid ---
+    main_parts = [
+        '<div class="about-section">\n'
+        '      <div class="section-label">About</div>\n'
+        f"      <h2>About {esc_text(name)}</h2>\n"
+        '      <div class="about-text">\n'
+        f"{about_paras}\n"
+        "      </div>\n"
+        "    </div>"
+    ]
+    areas_block = service_areas_html(biz)
+    if areas_block:
+        main_parts.append(areas_block)
     services = services_html(biz, icons)
     if services:
-        html = re.sub(
-            r'<div class="section-label">Services &amp; Specialties</div>'
-            r'<div class="services-grid">.*?</div>',
-            services,
-            html,
-            count=1,
-            flags=re.S,
-        )
-    else:
-        html = re.sub(
-            r'<div class="section-label">Services &amp; Specialties</div>'
-            r'<div class="services-grid">.*?</div>\s*',
-            "",
-            html,
-            count=1,
-            flags=re.S,
-        )
+        main_parts.append(services)
 
-    # --- Claimed listings: drop empty gallery wireframe + claim CTA banner ---
-    if is_claimed(biz) and not has_photos(biz):
-        html = remove_div_by_class(html, "gallery-section")
-    if is_claimed(biz):
-        html = remove_div_by_class(html, "claim-banner")
+    # Preserve unclaimed gallery + claim banner markup when present
+    gallery_html = ""
+    claim_html = ""
+    if not (is_claimed(biz) and not has_photos(biz)):
+        g = extract_div_by_class(html, "gallery-section")
+        if g:
+            gallery_html = g
+    if not is_claimed(biz):
+        c = extract_div_by_class(html, "claim-banner")
+        if c:
+            claim_html = c
+    if gallery_html:
+        main_parts.append(gallery_html)
+    if claim_html:
+        main_parts.append(claim_html)
 
-    # --- Sidebar: replace detail-sidebar body (balanced), keep wrapper ---
-    actions = sidebar_actions_html(biz)
-    info = sidebar_info_html(biz)
-    loc_card = location_card_html(biz)
-    sidebar_parts = [p for p in (actions, info, loc_card) if p]
-    sidebar_body = "\n    \n    ".join(sidebar_parts)
-    sb_m = re.search(r'<div class="detail-sidebar">', html)
-    if sb_m:
-        # Replace the whole detail-sidebar element with a fresh one
-        html = remove_div_by_class(html, "detail-sidebar")
-        # remove_div_by_class leaves a newline+spaces where the div was; insert new sidebar there
-        marker = "\n    "
-        # Prefer inserting before detail-wrap close / article when possible
-        insert_at = html.find("</div>\n</article>")
-        if insert_at < 0:
-            insert_at = html.find("</article>")
+    main_inner = "\n    \n    ".join(main_parts) + "\n    "
+    html = replace_div_inner(html, "detail-main", main_inner)
+
+    # --- Sidebar: one consolidated sticky action card ---
+    sidebar_body = sidebar_html(biz)
+    html = replace_div_inner(
+        html,
+        "detail-sidebar",
+        sidebar_body + "\n  ",
+    )
+    # If sidebar was missing (shouldn't happen), append before </article>
+    if 'class="detail-sidebar"' not in html:
+        insert_at = html.find("</article>")
+        block = f'<div class="detail-sidebar">\n    {sidebar_body}\n  </div>\n'
         if insert_at >= 0:
-            # Walk back: the </div> before </article> closes detail-wrap
-            html = (
-                html[:insert_at]
-                + f'<div class="detail-sidebar">\n    {sidebar_body}\n  </div>\n'
-                + html[insert_at:]
-            )
+            html = html[:insert_at] + block + html[insert_at:]
         else:
-            html += f'<div class="detail-sidebar">\n    {sidebar_body}\n  </div>\n'
+            html += block
 
-    # --- Similar / related ---
+    # --- Hub cross-link below profile content (above related listings) ---
     related = related_businesses(biz, all_biz)
     similar = similar_html(biz, related)
+    similar_with_hub = HUB_BLOCK + similar
     if re.search(r'<section class="similar-section">.*?</section>', html, re.S):
         html = re.sub(
+            r'(?:<!-- gtb-hub-link -->\s*<p class="biz-hub-context"[^>]*>.*?</p>\s*)?'
             r'<section class="similar-section">.*?</section>\s*',
-            similar,
+            similar_with_hub,
             html,
             count=1,
             flags=re.S,
         )
     elif similar:
         html = re.sub(
-            r'(</main>\s*)',
-            r"\1\n" + similar,
+            r"(</main>\s*)",
+            r"\1\n" + similar_with_hub,
             html,
             count=1,
         )
+    else:
+        # Still place hub link before CTA / footer if no related section
+        if "biz-hub-context" not in html:
+            html = re.sub(
+                r'(<section class="cta-banner")',
+                HUB_BLOCK + r"\1",
+                html,
+                count=1,
+            )
 
     # Ensure claim links still use the business name (should already)
     # Normalize claim query encoding
@@ -1138,20 +1267,21 @@ def upgrade_page(
         html,
     )
 
-    # Claimed-badge CSS for embedded page stylesheets (business pages don't link style.css)
-    if is_claimed(biz) and ".cred-badge.claimed-badge{" not in html:
-        claimed_css = (
-            ".cred-badge.claimed-badge{background:rgba(45,95,59,0.12);"
-            "border:1px solid rgba(45,95,59,0.22);gap:6px;}"
-            ".cred-badge.claimed-badge svg{width:14px;height:14px;flex-shrink:0;}"
-            ".claimed-badge svg{width:14px;height:14px;flex-shrink:0;display:block;}"
-        )
+    # Inject / refresh modern business CSS in embedded stylesheets
+    css_block = "\n" + BIZ_MODERN_CSS.strip() + "\n"
+    if "/* === Modern business listing presentation === */" in html:
         html = re.sub(
-            r"(\.cred-badge\{[^}]+\})",
-            r"\1\n" + claimed_css,
+            r"\n?/\* === Modern business listing presentation === \*/.*?(?=</style>)",
+            css_block,
             html,
             count=1,
+            flags=re.S,
         )
+    else:
+        html = re.sub(r"</style>", css_block + "</style>", html, count=1)
+
+    # Collapse runaway blank lines from prior regenerations
+    html = re.sub(r"\n{3,}", "\n\n", html)
 
     # Safety: no template leaks
     if "${" in html or "undefined" in html:
@@ -1166,32 +1296,62 @@ def upgrade_page(
 CAT_SLUGS: dict[str, str] = {}
 
 
-def remove_div_by_class(html: str, class_name: str) -> str:
-    """Remove the first <div class="class_name">…</div> with balanced nesting."""
+def _find_div_span(html: str, class_name: str) -> tuple[int, int, int] | None:
+    """Return (start, inner_start, end_after_close) for first matching div."""
     token = f'<div class="{class_name}"'
     start = html.find(token)
     if start < 0:
-        # allow trailing attributes / extra classes
         m = re.search(rf'<div class="[^"]*\b{re.escape(class_name)}\b[^"]*"', html)
         if not m:
-            return html
+            return None
         start = m.start()
     i = html.find(">", start)
     if i < 0:
-        return html
+        return None
     depth = 1
     pos = i + 1
     while pos < len(html) and depth:
         next_open = html.find("<div", pos)
         next_close = html.find("</div>", pos)
         if next_close < 0:
-            return html
+            return None
         if next_open != -1 and next_open < next_close:
             depth += 1
             pos = next_open + 4
         else:
             depth -= 1
             pos = next_close + 6
+    return start, i + 1, pos
+
+
+def extract_div_by_class(html: str, class_name: str) -> str:
+    """Return the full outer HTML of the first matching balanced div, or ''."""
+    span = _find_div_span(html, class_name)
+    if not span:
+        return ""
+    start, _, end = span
+    return html[start:end]
+
+
+def replace_div_inner(html: str, class_name: str, inner: str) -> str:
+    """Replace the inner HTML of the first matching balanced div."""
+    span = _find_div_span(html, class_name)
+    if not span:
+        return html
+    start, inner_start, end = span
+    # end points just after </div>; keep the closing tag
+    close_at = html.rfind("</div>", inner_start, end)
+    if close_at < 0:
+        return html
+    return html[:inner_start] + "\n    " + inner + html[close_at:]
+
+
+def remove_div_by_class(html: str, class_name: str) -> str:
+    """Remove the first <div class="class_name">…</div> with balanced nesting."""
+    span = _find_div_span(html, class_name)
+    if not span:
+        return html
+    start, _, pos = span
     # Trim surrounding whitespace so claimed pages don't leave a blank gap
     left = start
     while left > 0 and html[left - 1] in " \t":
