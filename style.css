@@ -203,6 +203,9 @@ nav.scrolled{box-shadow:0 2px 30px rgba(28,43,54,0.08);}
 .sidebar-info a{color:var(--copper-warm);text-decoration:none;word-break:break-all;}.sidebar-info a:hover{text-decoration:underline;}
 .sidebar-creds{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
 .cred-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:4px;font-size:.66rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:rgba(45,95,59,0.08);color:var(--pine);}
+.cred-badge.claimed-badge{background:rgba(45,95,59,0.12);border:1px solid rgba(45,95,59,0.22);gap:6px;}
+.cred-badge.claimed-badge svg{width:14px;height:14px;flex-shrink:0;}
+.claimed-badge svg{width:14px;height:14px;flex-shrink:0;display:block;}
 
 /* SIMILAR BUILDERS */
 .similar-section{padding:60px 40px 80px;background:var(--stone);}
