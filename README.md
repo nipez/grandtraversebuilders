@@ -45,14 +45,14 @@ Claim and other form POSTs are handled by Pages Functions under `functions/api/`
 | D1 database id | `ecfef252-1e0e-41f2-b3cc-cc9a5c2074b2` (in `wrangler.toml`) |
 | Migration | `migrations/0001_create_submissions.sql` (idempotent `IF NOT EXISTS`) |
 | Alert recipient (default) | `nickperez@gmail.com` |
-| Alert sender (default) | `alerts@elementlongevity.com` |
+| Alert sender (default) | `alerts@send.grandtraversebuilders.com` |
 | Admin UI | `/admin` (HTTP Basic; password = `ADMIN_PASSWORD`) |
 
 **Secrets / env (Pages → Settings → Environment variables / Secrets):**
 
 | Name | Required | Purpose |
 | --- | --- | --- |
-| `RESEND_API_KEY` | for email | Resend API key (never commit) |
+| `RESEND_API_KEY` | for email | Sending-only Resend API key from Nick's personal Resend account, scoped to `send.grandtraversebuilders.com` (never commit) |
 | `ADMIN_PASSWORD` | for `/admin` | Basic-auth password; if unset, `/admin` returns 503 |
 | `ALERT_EMAIL_TO` | optional | Override alert recipient |
 | `ALERT_EMAIL_FROM` | optional | Override From (must be a verified Resend domain) |
