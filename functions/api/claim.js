@@ -9,7 +9,7 @@
 // Alert email (best-effort after insert):
 //   RESEND_API_KEY — Pages secret
 //   Default to: nickperez@gmail.com
-//   Default from: alerts@elementlongevity.com (verified Resend domain)
+//   Default from: alerts@send.grandtraversebuilders.com (verified Resend domain)
 //   Optional overrides: ALERT_EMAIL_TO / ALERT_EMAIL_FROM
 //   (legacy: CLAIM_NOTIFY_TO / CLAIM_NOTIFY_FROM)
 //

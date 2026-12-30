@@ -5,12 +5,12 @@
  * Secrets / env:
  *   RESEND_API_KEY   (required for email; missing key skips send but keeps the row)
  *   ALERT_EMAIL_TO   (optional; default nickperez@gmail.com)
- *   ALERT_EMAIL_FROM (optional; default alerts@elementlongevity.com)
+ *   ALERT_EMAIL_FROM (optional; default alerts@send.grandtraversebuilders.com)
  *   CLAIM_NOTIFY_TO / CLAIM_NOTIFY_FROM — legacy aliases still honored
  */
 
 const DEFAULT_ALERT_TO = "nickperez@gmail.com";
-const DEFAULT_ALERT_FROM = "Grand Traverse Builders Alerts <alerts@elementlongevity.com>";
+const DEFAULT_ALERT_FROM = "Grand Traverse Builders Alerts <alerts@send.grandtraversebuilders.com>";
 
 const HONEYPOT_FIELDS = new Set(["company_website"]);
 const STRIP_FROM_EMAIL = new Set(["cf-turnstile-response", "company_website"]);
