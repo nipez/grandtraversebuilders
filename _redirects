@@ -10,6 +10,8 @@
 # ASCII slug migration for umlaut business pages (NFC + NFD + .html).
 # Use percent-encoded sources so NFC (%C3%B6 / %C3%A4) and NFD (%CC%88)
 # stay distinct; Pages normalizes literal Unicode to the same encodings.
+/excavating-septic-benzie-kalkaska /excavating-septic-traverse-city 301
+/excavating-septic-benzie-kalkaska/ /excavating-septic-traverse-city 301
 /business/h%C3%B6rmann-innovative-door-systems /business/hormann-innovative-door-systems 308
 /business/h%C3%B6rmann-innovative-door-systems.html /business/hormann-innovative-door-systems 308
 /business/h%C3%B6rmann-innovative-door-systems/ /business/hormann-innovative-door-systems 308

@@ -38,7 +38,7 @@ function cityFrom(a) {
   return "—";
 }
 
-/** Traverse City + nearby Grand Traverse listing addresses (honest address signals only). */
+/** Traverse City + nearby Grand Traverse listing addresses. */
 const TC_NEARBY_RE =
   /Traverse City|Kingsley|Grawn|Acme|Interlochen|Williamsburg|Buckley|Fife Lake|East Bay|Garfield Township|Chums Corner|Old Mission/i;
 const TC_NAME_RE = /Traverse City|Grand Traverse|\bTC\b/i;
@@ -369,7 +369,7 @@ const excavSepticAll = byCats(businesses, [
   (c) => /Sewer & Water/i.test(c),
   (c) => c === "Well Drilling",
 ]);
-const excavSeptic = localOnly(excavSepticAll, isBenzieKalkaskaSignal);
+const excavSeptic = localOnly(excavSepticAll, isTraverseCityArea);
 
 const hubs = [
   {
@@ -386,15 +386,15 @@ const hubs = [
       "A Traverse City hiring guide for panel upgrades, rewires, generators, and EV chargers: County permit steps, cited cost bands, and how to compare quotes before you call.",
     primaryHref: "/category/electrical-contractors",
     primaryCta: `Browse all ${electricalAll.length} electrical contractors`,
-    listName: "Traverse City–area electrical contractors (listing-address shortlist)",
+    listName: "Traverse City–area electrical contractors ",
     listDesc:
-      "Electrical Contractors with Traverse City or nearby Grand Traverse listing addresses (or a clear TC/Grand Traverse name when address is blank). Not a ranking.",
+      "Electrical Contractors with Traverse City or nearby Grand Traverse listing addresses (or a clear TC/Grand Traverse name when address is blank). ",
     contractors: electrical,
     introHtml: `<p>Need a <strong>Traverse City electrician</strong> for a panel upgrade, remodel rough-in, generator, or EV charger? Use this page as a hiring decision guide: Grand Traverse County permit routing, cited cost bands, and a short checklist for comparing bids.</p>
-<p>The full trade directory lives on <a href="/category/electrical-contractors">Traverse City electrical contractors</a> (${electricalAll.length} listings). Below we only shortlist firms whose published addresses are in Traverse City or nearby Grand Traverse communities—distant Lansing/Grand Rapids addresses are omitted. We do not invent star ratings.</p>`,
+<p>The full trade directory lives on <a href="/category/electrical-contractors">Traverse City electrical contractors</a> (${electricalAll.length} listings). The shortlist below focuses on firms with Traverse City or nearby Grand Traverse listing addresses.</p>`,
     chooseHtml: `<div class="hub-callout"><p><strong>How to choose:</strong> Verify a Michigan Electrical Contractor license (and Master Electrician of record) on <a href="https://www.michigan.gov/lara/bureau-list/bcc" rel="noopener noreferrer" target="_blank">LARA / BCC</a>, require a written scope that names who pulls the County electrical permit, ask for a load calculation when adding EV charging / heat pumps / generators, and compare line items—not just bottom-line totals. Read our <a href="/blog/electrical-panel-upgrade-electrician-traverse-city">panel upgrade guide</a> before you shortlist.</p></div>`,
-    tableTitle: "Local electrician shortlist (TC-area listing addresses)",
-    tableDesc: `${electrical.length} of ${electricalAll.length} Electrical Contractors listings with Traverse City / nearby Grand Traverse address signals. City = listing address only.`,
+    tableTitle: "Electricians based in Traverse City",
+    tableDesc: `Electricians with Traverse City–area listing addresses (${electrical.length}).`,
     permitTitle: "Electrical permits in Grand Traverse County",
     permitDesc: "Trade permits for most of the county run through Construction Code. Confirm the path for your address.",
     permitHtml: `<div class="hub-callout"><p><strong>Who issues electrical permits:</strong> <a href="https://www.gtcountymi.gov/879/Construction-Code" rel="noopener noreferrer" target="_blank">Grand Traverse County Construction Code</a> issues electrical (and other trade) permits for most of the county. Apply through the <a href="https://www.gtcountymi.gov/2616/EPIC-GT-Self-Service-Portal" rel="noopener noreferrer" target="_blank">EPIC-GT portal</a>. Inside Traverse City limits, complete City land-use steps first when required, then County trade permits. Garfield Township issues its own building permits; County still handles trade permits countywide per the County&rsquo;s building-permit process notes.</p></div>
@@ -468,15 +468,15 @@ const hubs = [
       "A Traverse City hiring guide for remodels, water heaters, and new construction plumbing: County permit steps, cited cost bands, and quote comparison tips.",
     primaryHref: "/category/plumbing-contractors",
     primaryCta: `Browse all ${plumbingAll.length} plumbing contractors`,
-    listName: "Traverse City–area plumbing contractors (listing-address shortlist)",
+    listName: "Traverse City–area plumbing contractors ",
     listDesc:
-      "Plumbing Contractors with Traverse City or nearby Grand Traverse listing addresses. Not a ranking.",
+      "Plumbing Contractors with Traverse City or nearby Grand Traverse listing addresses. ",
     contractors: plumbing,
     introHtml: `<p>Looking for a <strong>Traverse City plumber</strong> for a bath remodel, water heater, or new-construction rough-in? This page is a hiring guide covering County plumbing permit context, cited cost bands, and how to compare scopes.</p>
 <p>Browse every listing on <a href="/category/plumbing-contractors">Traverse City plumbing contractors</a> (${plumbingAll.length} listings). The shortlist below keeps firms with Traverse City / nearby Grand Traverse listing addresses. Many also appear under HVAC—cross-check our <a href="/hvac-contractors-traverse-city">HVAC hiring guide</a> and the <a href="/blog/bathroom-remodel-cost-walk-in-shower-traverse-city">bathroom remodel cost guide</a> when fixtures move.</p>`,
-    chooseHtml: `<div class="hub-callout"><p><strong>How to choose:</strong> Get fixture counts and material brands in writing, name who pulls the County plumbing permit, ask whether well pressure tanks or water treatment are in scope, and match mechanical-room work with HVAC when shared. Directory cards are discovery data—not rankings.</p></div>`,
-    tableTitle: "Local plumber shortlist (TC-area listing addresses)",
-    tableDesc: `${plumbing.length} of ${plumbingAll.length} Plumbing Contractors listings with Traverse City / nearby Grand Traverse address signals.`,
+    chooseHtml: `<div class="hub-callout"><p><strong>How to choose:</strong> Get fixture counts and material brands in writing, name who pulls the County plumbing permit, ask whether well pressure tanks or water treatment are in scope, and match mechanical-room work with HVAC when shared.</p></div>`,
+    tableTitle: "Plumbers based in Traverse City",
+    tableDesc: `Plumbers with Traverse City–area listing addresses (${plumbing.length}).`,
     permitTitle: "Plumbing permits in Grand Traverse County",
     permitDesc: "Trade permits for fixtures, water heaters, and remodels.",
     permitHtml: `<div class="hub-callout"><p><strong>County plumbing path:</strong> Grand Traverse County Construction Code issues plumbing permits for most of the county via <a href="https://www.gtcountymi.gov/2616/EPIC-GT-Self-Service-Portal" rel="noopener noreferrer" target="_blank">EPIC-GT</a>. Confirm City vs township land-use needs before rough-in when walls or fixtures move.</p></div>
@@ -517,9 +517,9 @@ const hubs = [
       },
       {
         q: "Are directory plumbers ranked?",
-        a: `No. The comparison table is alphabetical discovery data from the directory—name, phone, listing city, website, and categories only.`,
+        a: `No. The table is alphabetical and shows name, phone, listing city, website, and categories from the directory.`,
         aText:
-          "No. The comparison table is alphabetical discovery data from the directory—name, phone, listing city, website, and categories only.",
+          "No. The table is alphabetical and shows name, phone, listing city, website, and categories from the directory.",
       },
     ],
     related: [
@@ -549,15 +549,15 @@ const hubs = [
       "A Traverse City hiring guide for furnaces, heat pumps, and cooling—sized for long heating seasons and lake-effect cold snaps, with County permit context and cited cost bands.",
     primaryHref: "/category/hvac-contractors",
     primaryCta: `Browse all ${hvacAll.length} HVAC contractors`,
-    listName: "Traverse City–area HVAC contractors (listing-address shortlist)",
+    listName: "Traverse City–area HVAC contractors ",
     listDesc:
-      "HVAC Contractors with Traverse City or nearby Grand Traverse listing addresses. Not a ranking.",
+      "HVAC Contractors with Traverse City or nearby Grand Traverse listing addresses. ",
     contractors: hvac,
     introHtml: `<p>Searching for a <strong>Traverse City HVAC contractor</strong>? Treat this page as a decision guide: mechanical permit routing in Grand Traverse County, cited furnace/heat-pump cost bands, and how to compare Manual J–sized bids.</p>
 <p>See every listing on <a href="/category/hvac-contractors">Traverse City HVAC contractors</a> (${hvacAll.length} listings). The shortlist below keeps TC-area listing addresses (Cedar and Manton addresses are left on the category page). Pair envelope upgrades with the <a href="/blog/insulation-contractor-cost-traverse-city">insulation cost guide</a> and our <a href="/plumbers-traverse-city">plumbing hiring guide</a> for shared mechanical rooms.</p>`,
     chooseHtml: `<div class="hub-callout"><p><strong>How to choose:</strong> Require load calculations sized to local design temperatures, match tonnage/BTU and efficiency ratings across bids, confirm who pulls the County mechanical permit, and ask whether backup heat, duct sealing, and thermostat controls are included. Listings here are discovery tools, not rankings.</p></div>`,
-    tableTitle: "Local HVAC shortlist (TC-area listing addresses)",
-    tableDesc: `${hvac.length} of ${hvacAll.length} HVAC Contractors listings with Traverse City / nearby Grand Traverse address signals.`,
+    tableTitle: "HVAC contractors based in Traverse City",
+    tableDesc: `HVAC contractors with Traverse City–area listing addresses (${hvac.length}).`,
     permitTitle: "Mechanical permits in Grand Traverse County",
     permitDesc: "Furnaces, heat pumps, and duct changes usually need County mechanical permits.",
     permitHtml: `<div class="hub-callout"><p><strong>Mechanical / HVAC permits:</strong> Apply through <a href="https://www.gtcountymi.gov/879/Construction-Code" rel="noopener noreferrer" target="_blank">Grand Traverse County Construction Code</a> and <a href="https://www.gtcountymi.gov/2616/EPIC-GT-Self-Service-Portal" rel="noopener noreferrer" target="_blank">EPIC-GT</a> for most addresses. Confirm whether your township or the City of Traverse City needs land-use approval for outdoor equipment pads, generators, or additions.</p></div>
@@ -626,14 +626,14 @@ const hubs = [
       "A Traverse City deck hiring guide for snow load, frost-depth footings, and a short outdoor season—County permit steps, cited costs, and how to compare bids.",
     primaryHref: "/category/decks",
     primaryCta: `Browse all ${decksAll.length} deck builders`,
-    listName: "Traverse City–area deck builders (listing-address shortlist)",
-    listDesc: "Decks-category firms with Traverse City or nearby Grand Traverse listing addresses. Not a ranking.",
+    listName: "Traverse City–area deck builders ",
+    listDesc: "Decks-category firms with Traverse City or nearby Grand Traverse listing addresses. ",
     contractors: decks,
     introHtml: `<p>Planning a <strong>Traverse City deck</strong>? This page is a project decision guide covering permit routing, frost-depth footing rules, cited material cost bands, and how to choose a builder.</p>
 <p>The complete category is <a href="/category/decks">Traverse City deck builders</a> (${decksAll.length} listings). Below we shortlist firms with Traverse City / nearby Grand Traverse listing addresses. For deeper cost and material detail, read <a href="/blog/deck-builder-cost-permits-traverse-city">Deck Builder Cost, Permits &amp; Materials in Traverse City</a>. Book design and permits early—outdoor framing sits in a short warm-weather window.</p>`,
     chooseHtml: `<div class="hub-callout"><p><strong>How to choose:</strong> Confirm frost-depth footings (generally 42 inches), railing/stair details, material (wood vs composite), who pulls the building permit, and a schedule that clears plan review before peak season. Convert every bid to the same scope before comparing.</p></div>`,
-    tableTitle: "Local deck-builder shortlist (TC-area listing addresses)",
-    tableDesc: `${decks.length} of ${decksAll.length} Decks listings with Traverse City / nearby Grand Traverse address signals.`,
+    tableTitle: "Deck builders based in Traverse City",
+    tableDesc: `Deck builders with Traverse City–area listing addresses (${decks.length}).`,
     permitTitle: "Deck permits in Grand Traverse County",
     permitDesc: "Most attached or elevated decks need building permits and plan review.",
     permitHtml: `<div class="hub-callout"><p><strong>Permit path:</strong> Most townships pull building permits through <a href="https://www.gtcountymi.gov/879/Construction-Code" rel="noopener noreferrer" target="_blank">Grand Traverse County Construction Code</a> / <a href="https://www.gtcountymi.gov/2616/EPIC-GT-Self-Service-Portal" rel="noopener noreferrer" target="_blank">EPIC-GT</a>. Garfield Township issues its own building permits. Inside the City of Traverse City, finish land-use approvals first, then County building permits. Michigan Residential Code frost depth for exterior footings is generally <strong>42 inches</strong> below grade (with official exceptions)—confirm with your inspector.</p></div>
@@ -703,15 +703,15 @@ const hubs = [
       "A Traverse City roofing hiring guide for ice dams, lake-effect snow, and ventilation—County permit context, cited cost bands, and how to compare tear-off scopes.",
     primaryHref: "/category/roofing",
     primaryCta: `Browse all ${roofingAll.length} roofing contractors`,
-    listName: "Traverse City–area roofing contractors (listing-address shortlist)",
+    listName: "Traverse City–area roofing contractors ",
     listDesc:
-      "Roofing firms with Traverse City or nearby Grand Traverse listing addresses (or a clear Grand Traverse name when address is blank). Not a ranking.",
+      "Roofing firms with Traverse City or nearby Grand Traverse listing addresses (or a clear Grand Traverse name when address is blank). ",
     contractors: roofing,
     introHtml: `<p>Need a <strong>Traverse City roofing contractor</strong>? Use this page as a hiring decision guide: whether your reroof needs a County building permit, cited 2026 asphalt cost bands, and how to compare ice-barrier / ventilation scopes.</p>
 <p>Browse every listing on <a href="/category/roofing">Traverse City roofing contractors</a> (${roofingAll.length} listings). The shortlist below keeps Traverse City / nearby Grand Traverse listing addresses (Beulah and blank/out-of-area addresses stay on the category page). Pair envelope work with <a href="/category/siding-contractors">siding</a> and <a href="/category/gutters">gutters</a> when you are already opening the exterior.</p>`,
     chooseHtml: `<div class="hub-callout"><p><strong>How to choose:</strong> Match tear-off layers, ice &amp; water shield coverage, underlayment, attic ventilation, flashing details, warranty, and disposal. Put permit responsibility in the contract, and convert bids to price per square before comparing.</p></div>`,
-    tableTitle: "Local roofing shortlist (TC-area listing addresses)",
-    tableDesc: `${roofing.length} of ${roofingAll.length} Roofing listings with Traverse City / nearby Grand Traverse address signals.`,
+    tableTitle: "Roofers based in Traverse City",
+    tableDesc: `Roofers with Traverse City–area listing addresses (${roofing.length}).`,
     permitTitle: "Roofing permits in Grand Traverse County",
     permitDesc: "Confirm whether your reroof needs a building permit before tear-off.",
     permitHtml: `<div class="hub-callout"><p><strong>Building permits for roof work:</strong> Michigan’s general rule is that construction or alteration of a structure needs a building permit unless it qualifies as ordinary repairs. Grand Traverse County Construction Code administers building permits for most townships via <a href="https://www.gtcountymi.gov/879/Construction-Code" rel="noopener noreferrer" target="_blank">Construction Code</a> / <a href="https://www.gtcountymi.gov/2616/EPIC-GT-Self-Service-Portal" rel="noopener noreferrer" target="_blank">EPIC-GT</a>. Ask the County (or Garfield Township / City land-use, if applicable) whether your specific tear-off, sheathing repair, or structural change needs a permit—do not assume a cosmetic shingle swap is exempt.</p></div>
@@ -781,15 +781,15 @@ const hubs = [
       "A Traverse City foundation and slab hiring guide timed around a short pour season—permit context, frost-depth rules, cited costs, and how to compare wall scopes.",
     primaryHref: "/category/concrete-foundations-poured-walls-precast",
     primaryCta: "Browse all concrete foundation contractors",
-    listName: "Traverse City–area concrete contractors (listing-address shortlist)",
+    listName: "Traverse City–area concrete contractors ",
     listDesc:
-      "Concrete foundation / floor firms with Traverse City or nearby Grand Traverse listing addresses (or a clear Traverse City name when address is blank). Not a ranking.",
+      "Concrete foundation / floor firms with Traverse City or nearby Grand Traverse listing addresses (or a clear Traverse City name when address is blank). ",
     contractors: concrete,
     introHtml: `<p>Looking for a <strong>Traverse City concrete contractor</strong> for footings, poured walls, or slabs? This page is a hiring decision guide covering frost-season sequencing, County building-permit context, cited foundation cost bands, and how to compare scopes.</p>
-<p>See the complete foundations list on <a href="/category/concrete-foundations-poured-walls-precast">Traverse City concrete &amp; foundation contractors</a>. The shortlist below keeps TC-area listing addresses (Arcadia and blank non-named addresses stay on the category pages). Coordinate early with excavating trades—our <a href="/excavating-septic-benzie-kalkaska">Benzie &amp; Kalkaska excavating/septic guide</a> covers rural sitework permit routing. Closet-only epoxy tags are omitted.</p>`,
+<p>See the complete foundations list on <a href="/category/concrete-foundations-poured-walls-precast">Traverse City concrete &amp; foundation contractors</a>. The shortlist below keeps TC-area listing addresses (Arcadia and blank non-named addresses stay on the category pages). Coordinate early with excavating trades—our <a href="/excavating-septic-traverse-city">Traverse City excavating &amp; septic guide</a> covers sitework sequencing and local crews. Closet-only epoxy tags are omitted.</p>`,
     chooseHtml: `<div class="hub-callout"><p><strong>How to choose:</strong> Match wall height, reinforcement, damp-proofing, schedule, cold-weather protection plans, and who coordinates with excavating. Put footing depth and inspection holds in writing. The table shows directory address data only—no fabricated ratings.</p></div>`,
-    tableTitle: "Local concrete shortlist (TC-area listing addresses)",
-    tableDesc: `${concrete.length} of ${concreteAll.length} concrete foundation/floor listings with Traverse City / nearby Grand Traverse address signals.`,
+    tableTitle: "Concrete contractors based in Traverse City",
+    tableDesc: `Concrete and foundation contractors with Traverse City–area listing addresses (${concrete.length}).`,
     permitTitle: "Foundation & concrete permits",
     permitDesc: "New foundations and poured walls ride on the building permit and inspections.",
     permitHtml: `<div class="hub-callout"><p><strong>Building permits:</strong> Footings, foundation walls, and slabs for new homes or additions are reviewed under the building permit through <a href="https://www.gtcountymi.gov/879/Construction-Code" rel="noopener noreferrer" target="_blank">Grand Traverse County Construction Code</a> for most townships (Garfield issues its own building permits; City projects need City land-use first). All County building permits require plan review—the County notes a <strong>$55</strong> plan-review fee paid before review on projects described in its <a href="https://www.gtcountymi.gov/898/Building-Permit-Process" rel="noopener noreferrer" target="_blank">Building Permit Process</a> page.</p></div>
@@ -843,7 +843,7 @@ const hubs = [
         count: "Category",
       },
       { href: "/category/excavating", label: "Excavating category", count: "Category" },
-      { href: "/excavating-septic-benzie-kalkaska", label: "Benzie & Kalkaska sitework guide", count: "Guide" },
+      { href: "/excavating-septic-traverse-city", label: "TC excavating & septic guide", count: "Guide" },
       { href: "/traverse-city-home-builders", label: "TC home builders", count: "Hub" },
     ],
     ctaTitle: "Ready to hire a Traverse City concrete contractor?",
@@ -868,10 +868,10 @@ const hubs = [
       "Building Contractors whose published addresses are in Leelanau communities, plus Leelanau-named firms. Not a claim they only work in-county, and not a ranking.",
     contractors: leelanauAll,
     introHtml: `<p>Searching for a <strong>custom home builder in Leelanau County</strong>? Use this page for peninsula-specific decisions: Leelanau Building Safety permit routing, Northern Michigan cost bands that often rise on waterfront or steep lots, and how to choose—paired with builders whose <em>directory addresses</em> sit in communities such as Suttons Bay, Cedar, and Maple City.</p>
-<p>For the broader Grand Traverse / Traverse City starting point, see <a href="/traverse-city-home-builders">Traverse City home builders</a>. Many TC-address builders also work the peninsula—we do not invent service territories—so expand into the full <a href="/category/building-contractors">builders &amp; general contractors listing</a> (${buildersAll.length} listings) when you need a wider shortlist. Verify Michigan residential builder licensing through <a href="https://www.michigan.gov/lara/bureau-list/bcc" rel="noopener noreferrer" target="_blank">LARA</a>, and read <a href="/blog/how-much-does-it-cost-to-build-a-home-in-northern-michigan">Northern Michigan build costs</a> before budgeting.</p>`,
+<p>For the broader Grand Traverse / Traverse City starting point, see <a href="/traverse-city-home-builders">Traverse City home builders</a>. Many TC-address builders also work the peninsula—so expand into the full <a href="/category/building-contractors">builders &amp; general contractors listing</a> (${buildersAll.length} listings) when you need a wider shortlist. Verify Michigan residential builder licensing through <a href="https://www.michigan.gov/lara/bureau-list/bcc" rel="noopener noreferrer" target="_blank">LARA</a>, and read <a href="/blog/how-much-does-it-cost-to-build-a-home-in-northern-michigan">Northern Michigan build costs</a> before budgeting.</p>`,
     chooseHtml: `<div class="hub-callout"><p><strong>How to choose:</strong> Confirm who manages Leelanau Building Safety applications, township land-use, soil erosion, and health-department water/sewer packages; ask for recent peninsula references; and separate structure $/sq ft from well, septic, driveway, and site costs. See also <a href="/blog/choosing-a-home-builder-traverse-city-what-to-look-for">choosing a home builder</a>.</p></div>`,
-    tableTitle: "Builders with Leelanau listing addresses",
-    tableDesc: `${leelanauAll.length} Building Contractors with Leelanau community addresses or Leelanau-named firms. City = listing address only.`,
+    tableTitle: "Builders based in Leelanau County",
+    tableDesc: `Building contractors with Leelanau County listing addresses (${leelanauAll.length}).`,
     permitTitle: "Building permits in Leelanau County",
     permitDesc: "Leelanau County Department of Building Safety administers construction codes for the county.",
     permitHtml: `<div class="hub-callout"><p><strong>Leelanau County Building Safety</strong> (8527 E. Government Center Drive, Suite 109, Suttons Bay; 231-256-9806) administers Michigan construction codes. Apply online via the county’s <a href="https://www.leelanau.gov/departments/building_safety/online_permits.php" rel="noopener noreferrer" target="_blank">online permits</a> portal, or use forms on the <a href="https://www.leelanau.gov/departments/building_safety/applications_forms_and_permits.php" rel="noopener noreferrer" target="_blank">applications page</a>. Department overview: <a href="https://www.leelanau.gov/departments/building_safety/index.php" rel="noopener noreferrer" target="_blank">Building Safety home</a>.</p></div>
@@ -914,9 +914,9 @@ const hubs = [
       },
       {
         q: "Do only peninsula-address builders work in Leelanau?",
-        a: `No. Many Traverse City–address builders serve Leelanau. We only show listing addresses we have—we do not invent service areas. Browse the full <a href="/category/building-contractors">builders &amp; general contractors listing</a> for more options.`,
+        a: `No. Many Traverse City–address builders serve Leelanau. Browse the full <a href="/category/building-contractors">builders &amp; general contractors listing</a> for more options.`,
         aText:
-          "No. Many Traverse City–address builders serve Leelanau. We only show listing addresses we have—we do not invent service areas. Browse the full builders and general contractors listing for more options.",
+          "No. Many Traverse City–address builders serve Leelanau. Browse the full builders and general contractors listing for more options.",
       },
     ],
     related: [
@@ -934,35 +934,36 @@ const hubs = [
       "Review peninsula-address listings, then expand into the full builders & general contractors category as needed.",
   },
   {
-    slug: "excavating-septic-benzie-kalkaska",
-    title: "Excavating & Septic in Benzie & Kalkaska: Permits, Costs & Local Pros",
+    slug: "excavating-septic-traverse-city",
+    title: "Excavating & Septic in Traverse City: Permits, Costs & Local Pros",
     metaDesc:
-      "Benzie and Kalkaska sitework hiring guide: county building and septic/well permit steps, cited costs, how to choose, and a shortlist of firms with Benzie/Kalkaska address or name signals.",
-    h1: "Excavating & Septic in Benzie & Kalkaska: Permits, Costs & Local Pros",
-    crumb: "Excavating & Septic in Benzie & Kalkaska",
-    tag: "County Hiring Guide",
-    geo: "Benzie County and Kalkaska County, Michigan",
-    about: "How to hire excavating and septic contractors for Benzie and Kalkaska Counties",
+      "Hiring guide for Traverse City excavating and septic work: Grand Traverse County permit steps, cited well and septic cost bands, how to choose, and local crews.",
+    h1: "Excavating & Septic in Traverse City: Permits, Costs & Local Pros",
+    crumb: "Excavating & Septic in Traverse City",
+    tag: "Local Hiring Guide",
+    geo: "Traverse City, Michigan",
+    about: "How to hire excavating and septic contractors in Traverse City, Michigan",
     heroDesc:
-      "A Benzie & Kalkaska sitework decision guide: county permit offices, septic/well sequencing, cited costs, and honest listing geography—without inventing branch offices.",
+      "A Traverse City sitework hiring guide: Grand Traverse County permit routing, well and septic cost context, and local excavating and septic crews.",
     primaryHref: "/category/excavating",
     primaryCta: `Browse all ${byCats(businesses, [(c) => c === "Excavating"]).length} excavating contractors`,
-    listName: "Excavating, septic, sewer/water, and well firms with Benzie/Kalkaska signals",
+    listName: "Traverse City–area excavating and septic contractors",
     listDesc:
-      "Directory excavating, septic, sewer/water, and well listings whose address or business name signals Benzie or Kalkaska. Not a ranking, and not proof of a branch office.",
+      "Excavating, septic, sewer/water, and well listings with Traverse City–area addresses.",
     contractors: excavSeptic,
-    introHtml: `<p>Building outside municipal sewer on a <strong>Benzie</strong> or <strong>Kalkaska</strong> lot? This page is a county hiring guide covering which building departments and environmental-health paths apply, cited well/septic cost bands, and how to sequence sitework.</p>
-<p>Most Northwest Michigan excavating and septic firms publish Traverse City addresses. We do <em>not</em> invent Benzie/Kalkaska offices. The shortlist below only includes firms with a Benzie/Kalkaska listing city or a clear county/name signal. For the complete trade lists, open <a href="/category/excavating">Traverse City excavating contractors</a>, <a href="/category/septic-pumping">septic pumping</a>, and <a href="/category/well-drilling">well drilling</a>. Read the <a href="/blog/well-and-septic-guide-grand-traverse-county">well and septic guide</a> for health-department sequencing, then confirm the offices for your parcel.</p>`,
-    chooseHtml: `<div class="hub-callout"><p><strong>How to choose:</strong> Confirm the firm currently serves your township, ask who pulls soil erosion / septic / well approvals in the correct county, get soils and schedule assumptions in writing, and do not treat a Traverse City mailing address as proof of a Benzie or Kalkaska crew. Ask for recent rural references on similar soils.</p></div>`,
-    tableTitle: "Local shortlist (Benzie / Kalkaska address or name signals)",
-    tableDesc: `${excavSeptic.length} of ${excavSepticAll.length} excavating/septic/sewer/well listings with Benzie or Kalkaska address or name signals. Smaller table is intentional.`,
-    permitTitle: "Permits in Benzie & Kalkaska Counties",
-    permitDesc: "Building departments and septic/well approvals differ by county—start with the official pages.",
-    permitHtml: `<div class="hub-callout"><p><strong>Benzie County Building Safety &amp; Code Enforcement</strong> (448 Court Place, Suite 149, Beulah; 231-882-9673) issues building, electrical, mechanical, plumbing, and demolition permits and manages soil erosion. Overview: <a href="https://benzieco.gov/government/building_safety___code_enforcement/index.php" rel="noopener noreferrer" target="_blank">benzieco.gov Building Safety</a>. Published residential trade applications show inspection-based fees such as a single inspection at <strong>$88</strong> and new-residence plumbing/electrical packages at <strong>$352</strong> (three inspections) on current application PDFs—confirm the live 2026 fee schedule linked from the county page before budgeting.</p></div>
-<div class="hub-callout"><p><strong>Kalkaska County Construction Codes</strong> (605 N. Birch Street, Kalkaska; 231-258-3365 ext. 1) requires plan review on all building permits (allow up to <strong>15 business days</strong>). Zoning, soil erosion, septic, and water well permits must be approved first. FAQ: <a href="https://www.kalkaskacounty.net/departments/construction_codes/faq_(frequently_asked_questions).php" rel="noopener noreferrer" target="_blank">Kalkaska Construction Codes FAQ</a>. Department hub: <a href="https://www.kalkaskacounty.net/departments/construction_codes/index.php" rel="noopener noreferrer" target="_blank">Construction Codes</a>.</p></div>
+    introHtml: `<p>Starting a rural or fringe-lot build near <strong>Traverse City</strong>? Use this page to sequence excavating, well, and septic work: Grand Traverse County construction-code and environmental-health steps, cited cost bands, and a shortlist of local crews.</p>
+<p>Browse the full trade lists on <a href="/category/excavating">Traverse City excavating contractors</a>, <a href="/category/septic-pumping">septic pumping</a>, and <a href="/category/well-drilling">well drilling</a>. The table below highlights firms with Traverse City–area listing addresses. For parcel-level sequencing, read the <a href="/blog/well-and-septic-guide-grand-traverse-county">well and septic guide</a>.</p>`,
+    chooseHtml: `<div class="hub-callout"><p><strong>How to choose:</strong> Confirm who pulls soil-erosion, septic, and well approvals for your township, get soils and schedule assumptions in writing, and ask for recent Grand Traverse–area references on similar sites. Coordinate early with your foundation and builder teams.</p></div>`,
+    tableTitle: "Excavating and septic crews based in Traverse City",
+    tableDesc: `Local excavating, septic, sewer/water, and well listings with Traverse City–area addresses (${excavSeptic.length}).`,
+    permitTitle: "Sitework permits in Grand Traverse County",
+    permitDesc: "Building, soil erosion, septic, and well approvals usually need to line up before digging.",
+    permitHtml: `<div class="hub-callout"><p><strong>Grand Traverse County Construction Code</strong> handles building and related trade permits for most of the county. Start with the <a href="https://www.gtcountymi.gov/879/Construction-Code" rel="noopener noreferrer" target="_blank">Construction Code</a> department page and <a href="https://www.gtcountymi.gov/881/Applications-Forms" rel="noopener noreferrer" target="_blank">Applications &amp; Forms</a>. Inside the City of Traverse City, confirm land-use steps with the City first, then route trade permits through the County as the City’s residential construction guide describes.</p></div>
+<div class="hub-callout"><p><strong>Environmental health (well &amp; septic)</strong> for Grand Traverse County parcels runs through the health department’s site evaluation and permit path. Use the sequencing notes in our <a href="/blog/well-and-septic-guide-grand-traverse-county">well and septic guide</a>, then confirm current fees and forms with the office that covers your township before you dig test pits.</p></div>
 <ul class="source-list">
-<li><strong>Kalkaska fee tables are not published on the website.</strong> The county FAQ states fees are calculated after plans are submitted—we will not invent numbers. Ask the office for a quote after review.</li>
-<li>For Grand Traverse rural parcels, use <a href="https://www.gtcountymi.gov/879/Construction-Code" rel="noopener noreferrer" target="_blank">GT Construction Code</a> plus the health department path in our well/septic guide.</li>
+<li>Ask your excavator and septic designer who will pull soil-erosion and environmental-health approvals—and put that in the written scope.</li>
+<li>Well and septic setbacks have to work with the house pad and driveway; share one site plan across trades.</li>
+<li>If your lot sits in Benzie or Kalkaska County instead, use those counties’ building and health departments rather than Grand Traverse forms.</li>
 </ul>`,
     priceTitle: "Typical excavating, well & septic costs",
     priceDesc: "Cited EGLE, Angi, and GTB planning bands—site soils dominate.",
@@ -975,33 +976,33 @@ const hubs = [
 <tr><td>Well drilling (Angi national)</td><td>About <strong>$5,500</strong> average; most about <strong>$3,000–$9,000</strong></td><td>Angi (cited in GTB well/septic guide)</td></tr>
 <tr><td>GTCHD site evaluation (2026)</td><td><strong>$330</strong> (up to three hand-auger holes)</td><td>Grand Traverse County Environmental Health fee schedule (GTB guide)</td></tr>
 </tbody></table></div>
-<p class="hub-cite">Benzie and Kalkaska environmental health fees differ from Grand Traverse—confirm with the health department that covers your township before you excavate test pits.</p>`,
-    faqTitle: "Sitework on Benzie & Kalkaska lots",
-    faqDesc: "Sequencing, county offices, and honest listing geography.",
+<p class="hub-cite">Confirm current health-department fees for your township before you excavate test pits—schedules change.</p>`,
+    faqTitle: "Sitework near Traverse City",
+    faqDesc: "Permits, sequencing, and choosing local crews.",
     faqs: [
       {
-        q: "Why is the contractor table so small?",
-        a: `Few excavating, septic, sewer/water, or well listings publish a Benzie or Kalkaska address or county name. We keep the shortlist honest instead of padding it with Traverse City mailing addresses. Use the full <a href="/category/excavating">excavating</a>, <a href="/category/septic-pumping">septic pumping</a>, and <a href="/category/well-drilling">well drilling</a> categories for broader discovery—and ask each firm about your township.`,
+        q: "When should excavating start on a new home?",
+        a: `After surveys, septic design, and key permits are far enough along that dig limits are clear—often late winter or early spring so foundations can pour once frost leaves. See <a href="/blog/when-to-start-building-northern-michigan-seasonal-guide">seasonal building timing</a>.`,
         aText:
-          "Few excavating, septic, sewer/water, or well listings publish a Benzie or Kalkaska address or county name. We keep the shortlist honest instead of padding it with Traverse City mailing addresses. Use the full excavating, septic pumping, and well drilling categories for broader discovery—and ask each firm about your township.",
+          "After surveys, septic design, and key permits are far enough along that dig limits are clear—often late winter or early spring so foundations can pour once frost leaves.",
       },
       {
         q: "What order should well, septic, and building permits follow?",
-        a: `Typically zoning and environmental health (well/septic) approvals precede or accompany the building permit. Kalkaska’s FAQ states zoning, soil erosion, septic, and well permits must be approved before the building permit is issued.`,
+        a: `Zoning and environmental-health (well/septic) approvals usually precede or accompany the building permit. Share one site plan so setbacks work for the well, drainfield, and house pad.`,
         aText:
-          "Typically zoning and environmental health (well/septic) approvals precede or accompany the building permit. Kalkaska’s FAQ states zoning, soil erosion, septic, and well permits must be approved before the building permit is issued.",
-      },
-      {
-        q: "Why don’t you list Kalkaska building permit fees?",
-        a: `Kalkaska County’s published FAQ says fee information is not on the website and fees are calculated after plan review. We link the official page instead of inventing a schedule.`,
-        aText:
-          "Kalkaska County’s published FAQ says fee information is not on the website and fees are calculated after plan review. We link the official page instead of inventing a schedule.",
+          "Zoning and environmental-health (well/septic) approvals usually precede or accompany the building permit. Share one site plan so setbacks work for the well, drainfield, and house pad.",
       },
       {
         q: "How much should I budget for well and septic?",
         a: `Our build-cost guide uses roughly <strong>$15,000–$30,000</strong> for a typical package before unusual soils. EGLE and Angi ranges in the well/septic guide show why site evaluation matters.`,
         aText:
           "Our build-cost guide uses roughly $15,000–$30,000 for a typical package before unusual soils. EGLE and Angi ranges in the well/septic guide show why site evaluation matters.",
+      },
+      {
+        q: "My lot is in Benzie or Kalkaska—does this page still apply?",
+        a: `Use the cost and sequencing ideas, but pull building and septic/well permits from Benzie or Kalkaska County offices—not Grand Traverse forms. Ask each Traverse City–based crew whether they currently serve your township.`,
+        aText:
+          "Use the cost and sequencing ideas, but pull building and septic/well permits from Benzie or Kalkaska County offices—not Grand Traverse forms. Ask each Traverse City–based crew whether they currently serve your township.",
       },
     ],
     related: [
@@ -1013,7 +1014,7 @@ const hubs = [
     ],
     ctaTitle: "Line up excavating and septic trades",
     ctaBody:
-      "Browse the full excavating category, confirm county offices for your parcel, then organize the team in Plan My Build.",
+      "Browse the full excavating category, confirm permits for your parcel, then organize the team in Plan My Build.",
   },
 ];
 
