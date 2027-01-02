@@ -672,7 +672,7 @@ def make_intro(biz: dict) -> str:
 
 
 def area_schema_type(label: str) -> str:
-    """Cities use City; counties/regions/states use AdministrativeArea or Place."""
+    """Cities use City; counties/regions/states use AdministrativeArea; lakes use Place."""
     n = label.strip().lower()
     if not n:
         return "Place"
@@ -696,6 +696,15 @@ def area_schema_type(label: str) -> str:
         )
     ):
         return "AdministrativeArea"
+    # Named lakes / inland water bodies are places, not municipalities.
+    # Keep "… Township" (handled above) as AdministrativeArea.
+    if (
+        n.startswith("lake ")
+        or n.endswith(" lake")
+        or n in {"lake skegemog", "skegemog"}
+        or re.search(r"\blake\b", n)
+    ):
+        return "Place"
     return "City"
 
 
