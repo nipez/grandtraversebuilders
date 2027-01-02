@@ -1312,7 +1312,17 @@ def upgrade_page(
         if biz.get("a"):
             contact_bits.append(f"Address on file: {biz['a']}")
         if contact_bits:
-            about_parts.append(f"        <p>{esc_text('; '.join(contact_bits) + '.')}</p>")
+            contact_line = "; ".join(contact_bits) + "."
+            body_blob = "\n\n".join(paras)
+            # Skip when `d` already ends with / includes this Call + Address closer
+            already = contact_line.lower() in body_blob.lower() or (
+                bool(biz.get("p"))
+                and format_phone(biz["p"]) in body_blob
+                and re.search(r"(?i)\bcall\b", body_blob)
+                and (not biz.get("a") or biz["a"] in body_blob)
+            )
+            if not already:
+                about_parts.append(f"        <p>{esc_text(contact_line)}</p>")
         lic = biz.get("license")
         if isinstance(lic, dict) and lic.get("type"):
             lic_bits = [str(lic["type"])]
@@ -1379,10 +1389,12 @@ def upgrade_page(
         if c:
             claim_html = c
     elif not is_claimed(biz) and biz.get("d"):
-        # Short claim CTA without the long marketing filler paragraph
+        # Keep production claim-banner copy (owner sales CTA)
         claim_html = (
             '<div class="claim-banner"> <h3>Is This Your Business?</h3> '
-            f'<p>Claim this listing to update details and add project photos.</p> '
+            "<p>Claim your free listing to add photos, a detailed description, "
+            "and showcase your best work. Premium listings get priority "
+            "placement and lead generation.</p> "
             f'<a href="../claim?business={quote(name)}" class="btn-primary">'
             "Claim This Listing</a> </div>"
         )
