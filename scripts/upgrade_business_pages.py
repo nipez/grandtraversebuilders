@@ -14,6 +14,7 @@ Optional listing fields (all default off / empty):
   photos (list)  — when present and non-empty, empty-gallery hide is skipped
   logo (str)     — site-relative path to a self-hosted logo image
   hero_image (str) — site-relative path to a self-hosted hero/cover photo
+  noindex (bool) — set robots noindex,follow (preserved across regenerations)
 
 Run:  python3 scripts/upgrade_business_pages.py
       python3 scripts/upgrade_business_pages.py --only the-versatile-electrician
@@ -33,6 +34,12 @@ INDEX = ROOT / "index.html"
 SITE = "https://grandtraversebuilders.com"
 
 SKIP_WORDS = {"LLC", "Inc", "Inc.", "Co", "Co.", "of", "the", "and", "The", "LLP"}
+
+ROBOTS_NOINDEX = '<meta name="robots" content="noindex, follow"/>'
+ROBOTS_RE = re.compile(
+    r'[ \t]*<meta\s+name=["\']robots["\']\s+content=["\'][^"\']*["\']\s*/?>\s*\n?',
+    re.I,
+)
 
 
 def _svg(paths: str, size: int = 16) -> str:
@@ -354,9 +361,37 @@ def location_short(biz: dict) -> str:
     return city if city else "Northwest Michigan"
 
 
+# Prefer core trade labels over supply/accessory categories when both exist.
+_TRADE_PRIMARY_RANK = {
+    "Building Contractors": 100,
+    "Electrical Contractors": 100,
+    "Plumbing Contractors": 100,
+    "HVAC Contractors": 100,
+    "Roofing": 95,
+    "Excavating": 95,
+    "Remodeling Contractors": 90,
+    "Concrete - Foundations, Poured Walls, & Precast": 90,
+    "Siding Contractors": 85,
+    "Decks": 85,
+    "Well Drilling": 85,
+    "Insulation Contractors & Installers": 80,
+    "Framing Contractors": 80,
+    "Masonry Contractors": 80,
+    "Painting & Wallpaper Contractors": 75,
+    "Drywall Contractors": 75,
+    "Kitchen & Bath": 70,
+    "Windows & Doors": 70,
+    "Cabinetry - Whole House": 65,
+    "Gutters": 40,
+    "Lighting": 35,
+}
+
+
 def primary_trade(biz: dict) -> str | None:
     cats = biz.get("c") or []
-    return cats[0] if cats else None
+    if not cats:
+        return None
+    return max(cats, key=lambda c: (_TRADE_PRIMARY_RANK.get(c, 10), -cats.index(c)))
 
 
 def schema_type(biz: dict) -> str:
@@ -458,6 +493,30 @@ def is_claimed(biz: dict) -> bool:
     return bool(biz.get("claimed"))
 
 
+def is_noindex(biz: dict) -> bool:
+    return bool(biz.get("noindex"))
+
+
+def set_robots_meta(html: str, *, noindex: bool) -> str:
+    """Ensure robots meta matches noindex flag; strip when indexable."""
+    html = ROBOTS_RE.sub("", html)
+    if not noindex:
+        return html
+    canon = re.search(r'<link\s+rel="canonical"[^>]*>\s*\n?', html, re.I)
+    if canon:
+        return html[: canon.end()] + ROBOTS_NOINDEX + "\n" + html[canon.end() :]
+    desc = re.search(
+        r'<meta\s+content="[^"]*"\s+name="description"\s*/?>\s*\n?', html, re.I
+    )
+    if desc:
+        return html[: desc.end()] + ROBOTS_NOINDEX + "\n" + html[desc.end() :]
+    head = html.find("<head>")
+    if head == -1:
+        return html
+    insert_at = head + len("<head>")
+    return html[:insert_at] + "\n" + ROBOTS_NOINDEX + html[insert_at:]
+
+
 def has_photos(biz: dict) -> bool:
     photos = biz.get("photos")
     return bool(photos)
@@ -524,6 +583,16 @@ def make_title(biz: dict) -> str:
     return f"{name} | Northwest Michigan Directory | Grand Traverse Builders"
 
 
+def first_about_paragraph(biz: dict) -> str:
+    """First paragraph of custom about text, normalized for meta use."""
+    raw = str(biz.get("d") or "").strip()
+    if not raw:
+        return ""
+    first = raw.split("\n\n", 1)[0]
+    first = re.sub(r"\s+", " ", first).strip()
+    return first
+
+
 def make_description(biz: dict) -> str:
     name = biz["n"]
     trade = primary_trade(biz)
@@ -531,9 +600,9 @@ def make_description(biz: dict) -> str:
     loc = location_short(biz)
     bits = []
     if biz.get("d"):
-        # Prefer a shortened custom about for meta description
-        bits.append(biz["d"].rstrip("."))
-        bits.append(".")
+        # Prefer a shortened custom about for meta description (no "word ." bug)
+        first = first_about_paragraph(biz).rstrip(".")
+        bits.append(f"{first}.")
     elif trade and areas:
         bits.append(
             f"{name} — {trade} serving {format_areas_list(areas)}."
@@ -561,6 +630,8 @@ def make_description(biz: dict) -> str:
     if not biz.get("d"):
         bits.append("Contact info and related contractors on Grand Traverse Builders.")
     desc = " ".join(bits)
+    # Guard against accidental whitespace before punctuation from joins
+    desc = re.sub(r"\s+([.,;:])", r"\1", desc)
     if len(desc) > 165:
         desc = desc[:162].rsplit(" ", 1)[0] + "…"
     return desc
@@ -598,6 +669,34 @@ def make_intro(biz: dict) -> str:
     elif biz.get("w"):
         parts.append("Visit their website from the contact options on this page.")
     return " ".join(parts)
+
+
+def area_schema_type(label: str) -> str:
+    """Cities use City; counties/regions/states use AdministrativeArea or Place."""
+    n = label.strip().lower()
+    if not n:
+        return "Place"
+    # Whole-state or multi-state market labels are not cities.
+    if n in {"michigan", "indiana", "ohio", "wisconsin"}:
+        return "AdministrativeArea"
+    if any(
+        token in n
+        for token in (
+            "county",
+            "region",
+            "township",
+            "peninsula",
+            "northern michigan",
+            "northwest michigan",
+            "northwestern michigan",
+            "bay area",
+            "grand traverse bay",
+            "lakeshore",
+            "sleeping bear",
+        )
+    ):
+        return "AdministrativeArea"
+    return "City"
 
 
 def build_schema(biz: dict) -> tuple[dict, dict]:
@@ -651,7 +750,7 @@ def build_schema(biz: dict) -> tuple[dict, dict]:
     if areas:
         lb["areaServed"] = [
             {
-                "@type": "City",
+                "@type": area_schema_type(a),
                 "name": a,
                 "containedInPlace": {"@type": "State", "name": "Michigan"},
             }
@@ -687,8 +786,31 @@ def build_schema(biz: dict) -> tuple[dict, dict]:
     elif logo:
         lb["image"] = f"{SITE}/{str(logo).lstrip('/')}"
     cats = biz.get("c") or []
-    if cats:
-        lb["knowsAbout"] = cats
+    knows = list(cats)
+    for spec in biz.get("specialties") or []:
+        s = str(spec).strip()
+        if s and s not in knows:
+            knows.append(s)
+    if knows:
+        lb["knowsAbout"] = knows
+    lic = biz.get("license")
+    if isinstance(lic, dict) and lic.get("type"):
+        # Only emit facts supplied from a verified public/business source.
+        cred: dict = {
+            "@type": "EducationalOccupationalCredential",
+            "credentialCategory": "license",
+            "name": str(lic["type"]),
+        }
+        if lic.get("status"):
+            cred["competencyRequired"] = str(lic["status"])
+        if lic.get("number"):
+            cred["identifier"] = str(lic["number"])
+        if lic.get("source"):
+            cred["url"] = str(lic["source"])
+        lb["hasCredential"] = cred
+    # Schema description should be a single readable summary, not multi-para dump
+    if biz.get("d"):
+        lb["description"] = first_about_paragraph(biz)
     return crumbs, lb
 
 
@@ -710,7 +832,27 @@ def breadcrumbs_html(biz: dict) -> str:
     return "\n".join(parts) + "\n"
 
 
+def specialties_html(biz: dict) -> str:
+    """Render verified website specialties as a plain list (not category cards)."""
+    specs = [str(s).strip() for s in (biz.get("specialties") or []) if str(s).strip()]
+    if not specs:
+        return ""
+    items = "\n".join(f"        <li>{esc_text(s)}</li>" for s in specs)
+    return (
+        '<div class="biz-services-block">\n'
+        '      <div class="section-label">Services &amp; Specialties</div>\n'
+        '      <h2 class="services-heading">What They Offer</h2>\n'
+        f'      <ul class="specialty-list" style="margin:12px 0 0;padding-left:1.2em;'
+        f'line-height:1.7;color:var(--text);font-size:1rem;">\n{items}\n      </ul>\n'
+        "    </div>"
+    )
+
+
 def services_html(biz: dict, icons: dict[str, str]) -> str:
+    # Prefer verified specialty list from the business website when present
+    specs_block = specialties_html(biz)
+    if specs_block:
+        return specs_block
     cats = biz.get("c") or []
     if not cats:
         return ""
@@ -1024,6 +1166,9 @@ def upgrade_page(
         count=1,
     )
 
+    # Preserve/apply noindex from listing data across regenerations
+    html = set_robots_meta(html, noindex=is_noindex(biz))
+
     schema_html = (
         f'<script type="application/ld+json">{json.dumps(crumbs, ensure_ascii=False, separators=(",", ":"))}</script>'
         f'<script type="application/ld+json">{json.dumps(lb, ensure_ascii=False, separators=(",", ":"))}</script>'
@@ -1149,15 +1294,29 @@ def upgrade_page(
 
     # --- Rebuild detail-main column (about / areas / services / optional CTAs) ---
     if biz.get("d"):
-        follow_p = ""
-        if not is_claimed(biz):
-            follow_p = (
-                "\n        <p>Browse their trade categories below, or explore our "
-                '<a href="../traverse-city-home-builders" '
-                'style="color:var(--copper-warm);font-weight:600;text-decoration:none;">'
-                "Traverse City home builders</a> hub for the wider Northwest Michigan market.</p>"
+        # Multi-paragraph unique about; keep phone/address visible in the body
+        paras = [p.strip() for p in str(intro).split("\n\n") if p.strip()]
+        about_parts = [f"        <p>{esc_text(p)}</p>" for p in paras]
+        contact_bits = []
+        if biz.get("p"):
+            contact_bits.append(f"Call {format_phone(biz['p'])}")
+        if biz.get("a"):
+            contact_bits.append(f"Address on file: {biz['a']}")
+        if contact_bits:
+            about_parts.append(f"        <p>{esc_text('; '.join(contact_bits) + '.')}</p>")
+        lic = biz.get("license")
+        if isinstance(lic, dict) and lic.get("type"):
+            lic_bits = [str(lic["type"])]
+            if lic.get("status"):
+                lic_bits.append(f"status: {lic['status']}")
+            if lic.get("number"):
+                lic_bits.append(f"license #{lic['number']}")
+            src = f" (source: {lic['source']})" if lic.get("source") else ""
+            about_parts.append(
+                f"        <p>{esc_text('Licensing note: ' + '; '.join(lic_bits) + src + '.')}</p>"
             )
-        about_paras = f"        <p>{esc_text(intro)}</p>{follow_p}"
+        # No hub-follow boilerplate on enriched pages — that was shared filler
+        about_paras = "\n".join(about_parts)
     elif cats:
         follow = (
             "Browse their trade categories below, or explore our "
@@ -1194,17 +1353,30 @@ def upgrade_page(
     if services:
         main_parts.append(services)
 
-    # Preserve unclaimed gallery + claim banner markup when present
+    # Preserve gallery / claim UI only when useful. Enriched pages hide the empty
+    # photo-gallery wireframe (shared boilerplate) unless real photos exist.
     gallery_html = ""
     claim_html = ""
-    if not (is_claimed(biz) and not has_photos(biz)):
+    if has_photos(biz):
         g = extract_div_by_class(html, "gallery-section")
         if g:
             gallery_html = g
-    if not is_claimed(biz):
+    elif not biz.get("d") and not (is_claimed(biz) and not has_photos(biz)):
+        g = extract_div_by_class(html, "gallery-section")
+        if g:
+            gallery_html = g
+    if not is_claimed(biz) and not biz.get("d"):
         c = extract_div_by_class(html, "claim-banner")
         if c:
             claim_html = c
+    elif not is_claimed(biz) and biz.get("d"):
+        # Short claim CTA without the long marketing filler paragraph
+        claim_html = (
+            '<div class="claim-banner"> <h3>Is This Your Business?</h3> '
+            f'<p>Claim this listing to update details and add project photos.</p> '
+            f'<a href="../claim?business={quote(name)}" class="btn-primary">'
+            "Claim This Listing</a> </div>"
+        )
     if gallery_html:
         main_parts.append(gallery_html)
     if claim_html:
